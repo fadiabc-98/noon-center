@@ -211,6 +211,7 @@ function friendly(e,what){
   if(e.code==='P0409'||/version_conflict/.test(m)) return mkErr('conflict','هذا السجل عُدّل من جهاز آخر قبل أن تحفظ. حُدّثت البيانات، راجعها ثم أعد المحاولة.',{conflict:true});
   if(e.code==='42501'||e.status===401||e.status===403||/row-level security|permission denied|not_allowed/.test(m)) return mkErr('forbidden','هذا الحساب غير مصرّح له بهذه العملية.');
   if(/day_closed/.test(m)||/day_closed/.test(String(e.details||''))) return mkErr('day_closed','هذا اليوم مُقفل: لا يمكن إضافة أو تعديل أو حذف نقدية أو مصروف من الدرج بتاريخه. للتصحيح استعمل «استرجاع» أو سجّل العملية بتاريخ اليوم. وللضرورة احذف آخر إقفال من «إقفال الصندوق» ثم عدّل ثم أعد الإقفال.');
+  if(/student_exists/.test(m)) return mkErr('student_exists','هذا الطالب مسجّل من قبل'+(e.details?' باسم «'+e.details+'»':'')+'. افتح ملفه وجدّد اشتراكه بدل تسجيله من جديد.');
   if(e.code==='23505') return mkErr('duplicate','السجل موجود مسبقاً.',{duplicate:true});
   if(e.code==='23503') return mkErr('fk','لا يمكن تنفيذ العملية لأن السجل مرتبط ببيانات أخرى غير موجودة.');
   if(e.code==='23514'||e.code==='22P02'||e.code==='22007'||e.code==='22008') return mkErr('invalid','قيمة غير صالحة في أحد الحقول.');
@@ -2514,6 +2515,14 @@ table.imp tbody tr:last-child td{border-bottom:0}
 .session-only{display:none}
 .subfields[data-kind="session"] .session-only{display:block}
 
+#fs-dup:not(:empty){margin-top:8px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface)}
+.dup-h{padding:8px 12px;font-size:14px;color:var(--muted);background:var(--surface2)}
+.dup-h.on{background:var(--warn-bg);color:var(--warn);font-weight:700}
+.dup-r{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;border-top:1px solid var(--line)}
+.dup-r .btn{flex:none}
+.dup-ok{display:flex;align-items:center;gap:8px;padding:10px 12px;border-top:1px solid var(--line);font-weight:700;cursor:pointer}
+.dup-ok input{width:20px;height:20px;flex:none}
+
 /* ===== refined theme: ivory + deep green + logo gold ===== */
 body{font-feature-settings:"lnum" 1,"tnum" 1;-webkit-font-smoothing:antialiased;letter-spacing:.005em}
 h1,h2,h3,.h3{letter-spacing:0}
@@ -3744,10 +3753,10 @@ async function submitStudent(form){
   if(!id){
     sub=readSubFields(form.querySelector('fieldset'),false);
     if(sub.error){ err.textContent=sub.error; return; }
-    var dup=D.rows.some(function(r){return norm(r.st.name)===norm(name);});
-    if(dup&&form.dataset.dupOk!=='1'){ form.dataset.dupOk='1'; err.textContent='يوجد طالب مسجّل بنفس الاسم. إن كان طالباً مختلفاً اضغط الحفظ مرة أخرى للتأكيد.'; return; }
   }
+  if(!dupCheck(form,name,id)) return;
   btn.disabled=true; btn.textContent='جارٍ الحفظ…'; err.textContent='';
+  var savedId=null;
   try{
     if(id){
       await S.db.doc('students/'+id).update(data);
@@ -3755,10 +3764,16 @@ async function submitStudent(form){
     }else{
       var ref=S.db.collection('students').doc();
       await ref.set(Object.assign({joined:todayStr(),at:Date.now()},data));
+      savedId=ref.id;
       if(sub&&!sub.skip) await writeSub(ref.id,sub);
       toast('تم تسجيل الطالب'); openDetail(ref.id);
     }
   }catch(e){
+    if(savedId){   /* the student is already saved: saving the form again would register him twice */
+      openDetail(savedId);
+      alert('سُجّل الطالب، لكن لم يكتمل حفظ الاشتراك أو الدفعة:\n'+(e&&e.message?e.message:'خطأ غير معروف')+'\n\nلا تسجّل الطالب من جديد. راجع ملفه المفتوح الآن وأضف ما ينقصه.');
+      return;
+    }
     btn.disabled=false; btn.textContent=id?'حفظ التعديلات':'حفظ وتفعيل الاشتراك';
     err.textContent='تعذر الحفظ: '+(e&&e.message?e.message:'خطأ غير معروف')+'. تحقق من الاتصال وأعد المحاولة.';
   }
@@ -5743,6 +5758,55 @@ function rcDays(subId){
     return (gs.length>1||g.subject?g.subject+': ':'')+txt;
   }).filter(Boolean);
 }
+
+/* ---------- no duplicate students: matches appear while the name is typed ---------- */
+function nameToks(s){ return norm(s).replace(/[\u200B-\u200F]/g,'').replace(/(^|\s)عبد\s+/g,'$1عبد').split(' ').filter(Boolean); }
+function nameKey(s){ return norm(s).replace(/[\u200B-\u200F\s]/g,''); }
+function editDist(a,b){ if(Math.abs(a.length-b.length)>2) return 9; var r=[],i,j,q; for(j=0;j<=b.length;j++) r[j]=j;
+  for(i=1;i<=a.length;i++){ q=[i]; for(j=1;j<=b.length;j++) q[j]=Math.min(q[j-1]+1,r[j]+1,r[j-1]+(a[i-1]===b[j-1]?0:1)); r=q; } return r[b.length]; }
+function nameSimilar(x,y){
+  var a=nameToks(x), b=nameToks(y), i, t=0, d; if(a.length>b.length){ d=a; a=b; b=d; }
+  if(a.length<2) return a.length===b.length&&a.length===1&&editDist(a[0],b[0])===0;
+  if(a.length===b.length){ for(i=0;i<a.length;i++){ d=editDist(a[i],b[i]); if(d>1) return false; t+=d; } return t<=2; }
+  if(editDist(a[0],b[0])>1) return false;                       /* «ميرا ناصف» inside «ميرا عبد العظيم ناصف» */
+  t=editDist(a[0],b[0]); var k=1; for(i=1;i<a.length;i++){ while(k<b.length&&editDist(a[i],b[k])>1) k++; if(k>=b.length) return false; t+=editDist(a[i],b[k]); k++; } return t<=1;
+}
+function nameMatches(q,skipId){
+  var qt=nameToks(q), qk=nameKey(q); if(qk.length<2) return [];
+  return S.students.filter(function(s){ return s.id!==skipId; }).map(function(s){
+    var nt=nameToks(s.name), k=nameKey(s.name), sc=0;
+    if(k===qk) sc=100; else if(nameSimilar(q,s.name)) sc=90; else if(k.indexOf(qk)===0) sc=80;
+    else if(qt.every(function(w){ return nt.some(function(n){ return n.indexOf(w)===0; }); })) sc=70;
+    else if(qt.every(function(w){ return nt.some(function(n){ return n.indexOf(w)===0||(w.length>=4&&editDist(w,n.slice(0,w.length))<=1); }); })) sc=50;
+    return {s:s,sc:sc};
+  }).filter(function(x){ return x.sc; }).sort(function(a,b){ return b.sc-a.sc||a.s.name.localeCompare(b.s.name,'ar'); });
+}
+function dupRow(x){
+  var s=x.s, r=D.byId[s.id], g=s.grade?((window.NOON_GRADES||[])[s.grade-1]||''):(s.gradeOther||''), ph=s.phone||s.guardianPhone||s.motherPhone||s.guardianOtherPhone||'';
+  var info=[g,r&&r.status?r.status.label:'',s.guardian?'ولي الأمر: '+s.guardian:''].filter(Boolean).map(esc).join(' · ')+(ph?' · <bdi dir="ltr">'+esc(ph)+'</bdi>':'');
+  return '<div class="dup-r"><div><b>'+esc(s.name)+'</b>'+(x.sc===100?' <span class="pill warn">نفس الاسم</span>':x.sc===90?' <span class="pill warn">اسم مشابه</span>':'')+'<div class="sub">'+info+'</div></div><button class="btn sm" type="button" data-act="open" data-id="'+esc(s.id)+'">فتح ملفه</button></div>';
+}
+function dupRender(){
+  var inp=document.getElementById('fs-name'), form=document.getElementById('f-student'); if(!inp||!form||form.dataset.id) return;
+  var box=document.getElementById('fs-dup'); if(!box){ box=document.createElement('div'); box.id='fs-dup'; box.setAttribute('aria-live','polite'); inp.closest('.field').appendChild(box); }
+  var m=nameMatches(inp.value), top=m.filter(function(x){ return x.sc>=90; }), same=m.some(function(x){ return x.sc===100; });
+  if(!m.length){ box.innerHTML=''; return; }
+  box.innerHTML='<div class="dup-h'+(top.length?' on':'')+'">'+(same?'هذا الطالب مسجّل من قبل. افتح ملفه وجدّد اشتراكه.':top.length?'قد يكون هذا الطالب مسجّلاً من قبل. راجع قبل الحفظ.':'طلبة مسجّلون بأسماء قريبة:')+'</div>'+m.slice(0,Math.max(5,Math.min(top.length,10))).map(dupRow).join('')+
+    (top.length&&!same?'<label class="dup-ok"><input type="checkbox" id="fs-dup-ok"> تأكدت أنه طالب آخر مختلف</label>':'');
+}
+/* true = may be saved */
+function dupCheck(form,name,id){
+  var err=document.getElementById('fs-err'), k=nameKey(name), old=id&&D.byId[id]?nameKey(D.byId[id].st.name):null;
+  if(id&&old===k) return true;
+  var m=nameMatches(name,id||null);
+  if(m.some(function(x){ return x.sc===100; })){ err.textContent='لا يمكن الحفظ: يوجد طالب مسجّل بهذا الاسم نفسه. '+(id?'':'افتح ملفه وجدّد اشتراكه. ')+'وإن كان طالباً آخر يحمل الاسم نفسه فأضف اسم الأب أو الجد.'; dupRender(); return false; }
+  if(id) return true;
+  var ok=document.getElementById('fs-dup-ok');
+  if(m.some(function(x){ return x.sc===90; })&&!(ok&&ok.checked)){ if(!ok) dupRender(); err.textContent='يوجد طالب باسم مشابه جداً. افتح ملفه إن كان هو نفسه، أو ضع علامة «تأكدت أنه طالب آخر مختلف» تحت الاسم.'; var bx=document.getElementById('fs-dup'); if(bx) bx.scrollIntoView({block:'center'}); return false; }
+  return true;
+}
+document.addEventListener('input',function(e){ if(e.target&&e.target.id==='fs-name'){ var er=document.getElementById('fs-err'); if(er) er.textContent=''; dupRender(); } });
+document.addEventListener('focusin',function(e){ if(e.target&&e.target.id==='fs-name'&&!document.getElementById('fs-dup')) dupRender(); });
 /* ===================== redesign: topbar user + bell, home hero, stat icons, quick stats ===================== */
 var THP={
   cal:'<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 10h17M9 15l2 2 4-4"/>',
