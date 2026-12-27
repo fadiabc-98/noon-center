@@ -211,6 +211,8 @@ function friendly(e,what){
   if(e.code==='P0409'||/version_conflict/.test(m)) return mkErr('conflict','هذا السجل عُدّل من جهاز آخر قبل أن تحفظ. حُدّثت البيانات، راجعها ثم أعد المحاولة.',{conflict:true});
   if(e.code==='42501'||e.status===401||e.status===403||/row-level security|permission denied|not_allowed/.test(m)) return mkErr('forbidden','هذا الحساب غير مصرّح له بهذه العملية.');
   if(/day_closed/.test(m)||/day_closed/.test(String(e.details||''))) return mkErr('day_closed','هذا اليوم مُقفل: لا يمكن إضافة أو تعديل أو حذف نقدية أو مصروف من الدرج بتاريخه. للتصحيح استعمل «استرجاع» أو سجّل العملية بتاريخ اليوم. وللضرورة احذف آخر إقفال من «إقفال الصندوق» ثم عدّل ثم أعد الإقفال.');
+  if(/merge_incomplete|merge_same/.test(m)) return mkErr('merge','تعذر الدمج، ولم يتغيّر شيء.');
+  if(e.status===404&&/merge_students/.test(m)) return mkErr('merge','شغّل ملف SQL رقم 40 أولاً ثم أعد المحاولة.');
   if(/student_exists/.test(m)) return mkErr('student_exists','هذا الطالب مسجّل من قبل'+(e.details?' باسم «'+e.details+'»':'')+'. افتح ملفه وجدّد اشتراكه بدل تسجيله من جديد.');
   if(e.code==='23505') return mkErr('duplicate','السجل موجود مسبقاً.',{duplicate:true});
   if(e.code==='23503') return mkErr('fk','لا يمكن تنفيذ العملية لأن السجل مرتبط ببيانات أخرى غير موجودة.');
@@ -1952,7 +1954,7 @@ function injectUi(){
   '.eh{display:flex;flex-wrap:wrap;gap:10px;align-items:baseline;justify-content:space-between}.advs{margin:4px 0;padding-inline-start:20px;font-size:13px}.row.wrap{flex-wrap:wrap}.t-ok{color:var(--ok)}'+
   '.noon-modal label.chk{display:inline-flex;gap:6px;align-items:center;padding:4px 12px;border:1px solid var(--line);border-radius:999px;font-weight:600;cursor:pointer;background:var(--surface)}.noon-modal label.chk input{width:auto;margin:0}.frm label.grow{flex:1;min-width:200px}.frm input,.frm select{width:100%;box-sizing:border-box}.frm label{min-width:130px}.noon-modal h3.sec{margin:18px 0 6px;font-size:15px}.noon-modal .steps{padding-inline-start:20px}.pwbox{border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:10px;background:var(--surface2)}.mp{display:inline-flex;gap:8px;align-items:center;font-weight:600;margin-bottom:8px}td.n{text-align:left}'+
   '.iq-n{margin-inline-start:auto;min-width:21px;height:21px;padding:0 6px;border-radius:999px;background:var(--crit,#B3261E);color:#fff;font:700 12px/21px var(--font);text-align:center;box-shadow:0 0 0 2px var(--side-bg,transparent)}.iq-n[hidden]{display:none}#bnav button[data-xtab="more"].has-new{position:relative}#bnav button[data-xtab="more"].has-new::after{content:"";position:absolute;top:5px;inset-inline-start:calc(50% + 6px);width:11px;height:11px;border-radius:50%;background:var(--crit,#B3261E);box-shadow:0 0 0 2px var(--side-bg,#0D2E2D)}.more-item .iq-n{margin-inline-start:auto}'+
-  '.role-owner #noon-nav-exp,.role-staff #noon-nav-log,.role-staff #noon-nav-money,.role-staff #noon-nav-accounts,.role-staff #noon-nav-trash,.role-staff #noon-nav-wipe,.role-staff .tab-btn[data-tab="backup"],.role-staff #backupState,.role-staff [data-act="del-student"],.role-staff .bn button[data-tab="backup"]{display:none!important}';
+  '.role-owner #noon-nav-exp,.role-staff #noon-nav-log,.role-staff #noon-nav-money,.role-staff #noon-nav-accounts,.role-staff #noon-nav-trash,.role-staff #noon-nav-wipe,.role-staff .tab-btn[data-tab="backup"],.role-staff #backupState,.role-staff [data-act="del-student"],.role-staff [data-xact="mg-open"],.role-staff .bn button[data-tab="backup"]{display:none!important}';
   document.head.appendChild(st);
   pill=document.createElement('div'); pill.id='noon-pill'; pill.title='اضغط لتحديث البيانات الآن'; document.body.appendChild(pill); setStatus('init');
   pill.onclick=function(){ syncNow(true); };
@@ -2522,6 +2524,9 @@ table.imp tbody tr:last-child td{border-bottom:0}
 .dup-r .btn{flex:none}
 .dup-ok{display:flex;align-items:center;gap:8px;padding:10px 12px;border-top:1px solid var(--line);font-weight:700;cursor:pointer}
 .dup-ok input{width:20px;height:20px;flex:none}
+
+.mg-l{margin-top:10px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.mg-l .dup-r:first-child{border-top:0}
 
 /* ===== refined theme: ivory + deep green + logo gold ===== */
 body{font-feature-settings:"lnum" 1,"tnum" 1;-webkit-font-smoothing:antialiased;letter-spacing:.005em}
@@ -3793,6 +3798,7 @@ function openDetail(id,opts){
       '<button class="btn" type="button" data-act="panel" data-panel="remind">نص التذكير</button>'+
       '<button class="btn wa" type="button" data-xact="wa-free" data-id="'+esc(id)+'">واتساب ولي الأمر</button>'+
       '<button class="btn" type="button" data-act="edit-student" data-id="'+esc(id)+'">تعديل البيانات</button>'+
+      '<button class="btn" type="button" data-xact="mg-open">دمج تسجيل مكرر</button>'+
       '<button class="btn danger push" type="button" data-act="del-student" data-id="'+esc(id)+'">حذف الطالب</button>'+
     '</div>'+
     '<form id="f-pay" class="panel-form" data-panel="pay" hidden novalidate>'+
@@ -5807,6 +5813,29 @@ function dupCheck(form,name,id){
 }
 document.addEventListener('input',function(e){ if(e.target&&e.target.id==='fs-name'){ var er=document.getElementById('fs-err'); if(er) er.textContent=''; dupRender(); } });
 document.addEventListener('focusin',function(e){ if(e.target&&e.target.id==='fs-name'&&!document.getElementById('fs-dup')) dupRender(); });
+
+/* ---------- merge a duplicate file into the open one (owner) ---------- */
+function mgList(q,keep){
+  var l=q?nameMatches(q,keep.id):nameMatches(keep.name,keep.id).filter(function(x){ return x.sc>=90; });
+  return l.length?l.slice(0,8).map(function(x){ var s=x.s, ns=S.subs.filter(function(u){return u.studentId===s.id;}).length, ps=S.payments.filter(function(p){return p.studentId===s.id;}), t=ps.reduce(function(a,p){return a+(Number(p.amount)||0);},0);
+    return '<div class="dup-r"><div><b>'+esc(s.name)+'</b><div class="sub">'+[s.guardian?'ولي الأمر: '+esc(s.guardian):'','اشتراكات: '+ns,'دفعات: '+ps.length+' (بمجموع '+esc(String(t))+')'].filter(Boolean).join(' · ')+'</div></div><button class="btn sm primary" type="button" data-xact="mg-do" data-id="'+esc(s.id)+'">دمج هنا</button></div>'; }).join('')
+    :'<div class="dup-h">'+(q?'لا يوجد طالب بهذا الاسم.':'لا يوجد اسم مشابه. ابحث عن التسجيل المكرر بالاسم.')+'</div>';
+}
+document.addEventListener('click',async function(e){
+  var b=e.target.closest?e.target.closest('[data-xact="mg-open"],[data-xact="mg-do"]'):null; if(!b) return;
+  var keep=S.students.filter(function(s){ return s.id===S.detailId; })[0]; if(!keep) return;
+  if(b.dataset.xact==='mg-open'){
+    xModal('دمج تسجيل مكرر','<p style="margin-top:0">الملف الذي سيبقى: <b>'+esc(keep.name)+'</b>. اختر التسجيل المكرر، فتنتقل اشتراكاته ودفعاته وحضوره إلى هذا الملف ثم يُحذف. لا يتغيّر أي مبلغ أو تاريخ.</p><div class="field"><label for="mg-q">ابحث عن التسجيل المكرر</label><input id="mg-q" autocomplete="off"></div><div id="mg-l" class="mg-l">'+mgList('',keep)+'</div><div class="err" id="mg-err" role="alert"></div>');
+    document.getElementById('mg-q').addEventListener('input',function(){ document.getElementById('mg-l').innerHTML=mgList(this.value.trim(),keep); }); return;
+  }
+  var d=S.students.filter(function(s){ return s.id===b.dataset.id; })[0]; if(!d) return;
+  if(!confirm('دمج «'+d.name+'» داخل «'+keep.name+'»؟\n\nيبقى ملف واحد باسم «'+keep.name+'». لا يمكن التراجع عن الدمج.')) return;
+  b.disabled=true; var er=document.getElementById('mg-err'); er.textContent='';
+  try{
+    await window.NOON_API.guarded('دمج طالبين',['students','subs','payments','attendance'],function(){ return window.NOON_API.http('POST','/rest/v1/rpc/merge_students',{body:{p_keep:keep.id,p_dup:d.id}}); });
+    closeX(); toast('تم الدمج'); openDetail(keep.id);
+  }catch(x){ b.disabled=false; er.textContent=x&&x.message?x.message:'تعذر الدمج.'; }
+});
 /* ===================== redesign: topbar user + bell, home hero, stat icons, quick stats ===================== */
 var THP={
   cal:'<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 10h17M9 15l2 2 4-4"/>',
