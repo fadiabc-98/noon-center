@@ -210,6 +210,7 @@ function friendly(e,what){
   if(e.code==='network') return e;
   if(e.code==='P0409'||/version_conflict/.test(m)) return mkErr('conflict','هذا السجل عُدّل من جهاز آخر قبل أن تحفظ. حُدّثت البيانات، راجعها ثم أعد المحاولة.',{conflict:true});
   if(e.code==='42501'||e.status===401||e.status===403||/row-level security|permission denied|not_allowed/.test(m)) return mkErr('forbidden','هذا الحساب غير مصرّح له بهذه العملية.');
+  if(/day_closed/.test(m)||/day_closed/.test(String(e.details||''))) return mkErr('day_closed','هذا اليوم مُقفل: لا يمكن إضافة أو تعديل أو حذف نقدية أو مصروف من الدرج بتاريخه. للتصحيح استعمل «استرجاع» أو سجّل العملية بتاريخ اليوم. وللضرورة احذف آخر إقفال من «إقفال الصندوق» ثم عدّل ثم أعد الإقفال.');
   if(e.code==='23505') return mkErr('duplicate','السجل موجود مسبقاً.',{duplicate:true});
   if(e.code==='23503') return mkErr('fk','لا يمكن تنفيذ العملية لأن السجل مرتبط ببيانات أخرى غير موجودة.');
   if(e.code==='23514'||e.code==='22P02'||e.code==='22007'||e.code==='22008') return mkErr('invalid','قيمة غير صالحة في أحد الحقول.');
@@ -851,7 +852,7 @@ function adminErr(e){
   var m=String(e&&e.message||'');
   var map={no_such_user:'لا يوجد مستخدم بهذا البريد في Supabase. أنشئه أولاً من لوحة Authentication ← Users (مع Auto Confirm) ثم أعد المحاولة.',already_member:'هذا الحساب مضاف مسبقاً.',
     password_short:'كلمة السر قصيرة: 12 حرفاً على الأقل.',password_in_use:'كلمة السر هذه مستعملة لحساب آخر. الدخول بكلمة السر فقط يتطلب أن تكون مختلفة لكل حساب.',
-    parent_missing:'لا يمكن استرجاع هذا العنصر لأن الطالب المرتبط به محذوف. استرجع الطالب أولاً.',already_exists:'هذا السجل موجود بالفعل.',not_found:'العنصر غير موجود في السلة (ربما استُرجع).',future_day:'لا يمكن إقفال يوم بعيد في المستقبل.',bad_amount:'أدخل المبلغ الفعلي الموجود في الدرج.',last_owner:'لا يمكن إزالة آخر مالك أو تحويله إلى موظف.',cannot_remove_self:'لا يمكنك سحب صلاحية حسابك الحالي.',name_required:'الاسم مطلوب.',no_such_account:'الحساب غير موجود.',too_old:'يمكن تسجيل أيام هذا الأسبوع فقط. للأيام الأقدم اطلب من المالك.',later_closed:'الإقفال يكون بالترتيب: يوجد إقفال ليوم لاحق. احذف الإقفالات الأحدث أولاً.'};
+    day_closed:'هذا اليوم مُقفل: لا يمكن إضافة أو تعديل أو حذف نقدية أو مصروف من الدرج بتاريخه. للتصحيح استعمل «استرجاع» أو سجّل العملية بتاريخ اليوم.',parent_missing:'لا يمكن استرجاع هذا العنصر لأن الطالب المرتبط به محذوف. استرجع الطالب أولاً.',already_exists:'هذا السجل موجود بالفعل.',not_found:'العنصر غير موجود في السلة (ربما استُرجع).',future_day:'لا يمكن إقفال يوم بعيد في المستقبل.',bad_amount:'أدخل المبلغ الفعلي الموجود في الدرج.',last_owner:'لا يمكن إزالة آخر مالك أو تحويله إلى موظف.',cannot_remove_self:'لا يمكنك سحب صلاحية حسابك الحالي.',name_required:'الاسم مطلوب.',no_such_account:'الحساب غير موجود.',too_old:'يمكن تسجيل أيام هذا الأسبوع فقط. للأيام الأقدم اطلب من المالك.',later_closed:'الإقفال يكون بالترتيب: يوجد إقفال ليوم لاحق. احذف الإقفالات الأحدث أولاً.'};
   for(var k in map){ if(m.indexOf(k)>=0) return map[k]; }
   var fm=friendly(e).message;
   if(/^تعذر تنفيذ العملية على الخادم/.test(fm)&&m) fm+=' [تفاصيل للمطوّر: '+m.slice(0,160)+']';
@@ -1271,8 +1272,8 @@ function openMoney(){
   var cashDay=today(), cashMsg='', cashCls='';
   function renderCash(body){
     body.innerHTML='جارٍ التحميل…'; var day=cashDay, c=cur();
-    Promise.all([rpc('cash_summary',{p_day:day}),http('GET','/rest/v1/cash_closings?select=*&order=day.desc&limit=30')]).then(function(r){
-      var s=(r[0]&&r[0][0])||{collected:0,transfers:0,expenses:0,advances:0,salaries:0,teachers:0}, list=r[1].data||[];
+    Promise.all([rpc('cash_summary',{p_day:day}),rpc('cash_closings_live',{})]).then(function(r){
+      var s=(r[0]&&r[0][0])||{collected:0,transfers:0,expenses:0,advances:0,salaries:0,teachers:0}, list=(Array.isArray(r[1])?r[1]:[]).slice(0,30);
       var NEW=!!s.started, trf=Number(s.transfers), exp=Number(s.expected), flt=Number(s.float_amt)||0;
       var done=list.filter(function(x){return x.day===day;})[0];
       var cards=NEW?
@@ -1288,8 +1289,8 @@ function openMoney(){
         '<div class="cards">'+cards+'</div>'+
         (done?'<div class="sub warn">أُقفل هذا اليوم سابقاً (الفعلي '+n2(done.counted)+'، الفرق '+n2(done.diff)+'). الإقفال من جديد يستبدله.</div>':'')+
         '<div class="filters frm"><label>المبلغ الفعلي في الدرج ('+esc(c)+')<input id="cs-cnt" data-fmt="num" inputmode="decimal" autocomplete="off" dir="ltr" value="'+(done?esc(done.counted):'')+'"></label><label class="grow">ملاحظة (اختياري)<input id="cs-note" maxlength="200" value="'+esc(done?done.note:'')+'"></label><button class="btn sm primary" id="cs-go" type="button">'+(done?'إعادة إقفال اليوم':'إقفال اليوم')+'</button></div><div id="cs-diff" class="sub"></div>'+
-        '<h3 class="sec">آخر الإقفالات</h3><table class="imp"><thead><tr><th>اليوم</th><th>المتوقع</th><th>الفعلي</th><th>الفرق</th><th>رُحّل للخزينة</th><th>ملاحظة</th><th></th></tr></thead><tbody>'+
-        (list.length?list.map(function(x,k){ var d=Number(x.diff); return '<tr><td dir="ltr">'+esc(dmy(x.day))+'</td><td class="n">'+n2(x.expected)+'</td><td class="n">'+n2(x.counted)+'</td><td class="n '+(d<0?'bad':(d>0?'warn':'t-ok'))+'"><b>'+(d===0?'مطابق':(d>0?'زيادة ':'نقص ')+n2(Math.abs(d)))+'</b></td><td class="n">'+(Number(x.to_safe)?n2(x.to_safe):'—')+'</td><td>'+esc(x.note)+'</td><td>'+(k===0?'<button class="btn sm cs-rm" data-d="'+esc(x.day)+'" type="button">حذف</button>':'')+'</td></tr>'; }).join(''):'<tr><td colspan="7" class="empty">لا إقفالات بعد.</td></tr>')+'</tbody></table>';
+        '<h3 class="sec">آخر الإقفالات</h3><p class="sub">الفرق يُحسب دائماً من السجلات الحالية. إن تغيّر شيء بعد الإقفال (دفعة أُضيفت أو حُذفت) يظهر هنا بدل أن يضيع. ولا يمكن إضافة أو تعديل أو حذف نقدية يوم مُقفل.</p><table class="imp"><thead><tr><th>اليوم</th><th>المتوقع (الآن)</th><th>الفعلي</th><th>الفرق</th><th>رُحّل للخزينة</th><th>ملاحظة</th><th></th></tr></thead><tbody>'+
+        (list.length?list.map(function(x,k){ var d=Number(x.diff); return '<tr><td dir="ltr">'+esc(dmy(x.day))+'</td><td class="n">'+n2(x.expected)+'</td><td class="n">'+n2(x.counted)+'</td><td class="n '+(d<0?'bad':(d>0?'warn':'t-ok'))+'"><b>'+(d===0?'مطابق':(d>0?'زيادة ':'نقص ')+n2(Math.abs(d)))+'</b>'+(Number(x.saved_diff)!==d?'<br><small class="sub">كان عند الإقفال: '+(Number(x.saved_diff)===0?'مطابق':(Number(x.saved_diff)>0?'زيادة ':'نقص ')+n2(Math.abs(Number(x.saved_diff))))+'</small>':'')+'</td><td class="n">'+(Number(x.to_safe)?n2(x.to_safe):'—')+'</td><td>'+esc(x.note)+'</td><td>'+(k===0?'<button class="btn sm cs-rm" data-d="'+esc(x.day)+'" type="button">حذف</button>':'')+'</td></tr>'; }).join(''):'<tr><td colspan="7" class="empty">لا إقفالات بعد.</td></tr>')+'</tbody></table>';
       var cnt=body.querySelector('#cs-cnt'), df=body.querySelector('#cs-diff');
       function upd(){ if(cnt.value===''){ df.textContent=''; return; } var v=Number(cnt.value), d=v-exp; df.className='sub '+(d<0?'bad':(d>0?'warn':'ok'));
         df.textContent=(d===0?'مطابق تماماً.':(d>0?'زيادة ':'نقص ')+n2(Math.abs(d))+' '+c+'.')+(NEW?(v-flt>=0?' سيُرحَّل إلى الخزينة '+n2(v-flt)+' '+c+' ويبقى في الدرج '+n2(flt)+'.':' المبلغ أقل من الفكّة: سيُكمَل '+n2(flt-v)+' من الخزينة.'):''); }
@@ -5452,7 +5453,7 @@ async function confirmClosedDay(day){
   if(!day||day===todayStr()) return true;
   var closed=false; try{ closed=await window.NOON_API.isClosed(day); }catch(x){}
   if(!closed) return true;
-  return confirm('تنبيه: درج يوم '+fmtDate(day)+' مُقفل سابقاً. تسجيل دفعة أو تعديلها بهذا التاريخ يغيّر أرقام ذلك اليوم بعد إقفاله (يمكنك إعادة إقفاله لاحقاً). هل تريد المتابعة؟');
+  return confirm('تنبيه: درج يوم '+fmtDate(day)+' مُقفل. لا تُقبل بهذا التاريخ دفعة نقدية (تُقبل الحوالات فقط). لدفعة نقدية سجّلها بتاريخ اليوم. هل تريد المتابعة؟');
 }
 function teacherOptions(sel){
   return '<option value="">غير محدد</option>'+(window.NOON_TEACHERS||[]).filter(function(t){ return t.active||t.id===sel; }).map(function(t){ return '<option value="'+esc(t.id)+'"'+(t.id===sel?' selected':'')+'>'+esc(t.name)+'</option>'; }).join('');
