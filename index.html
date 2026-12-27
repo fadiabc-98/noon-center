@@ -1124,7 +1124,7 @@ function openTrash(){
 }
 
 
-/* ===== delete a teacher / an employee, wipe tool ===== */
+/* ===== delete a teacher / an employee ===== */
 async function deletePerson(kind,id,name){
   var fn=kind==='teacher'?'delete_teacher':'delete_employee';
   if(!confirm('حذف «'+name+'»؟')) return false;
@@ -1136,30 +1136,6 @@ async function deletePerson(kind,id,name){
     if(!confirm('تأكيد أخير: حذف «'+name+'» وكل سجلاته؟')) return false;
     await rpc(fn,{p_id:id,p_force:true}); return true;
   }
-}
-function openWipe(){
-  if(!ownerOnly()) return;
-  var sh=modalShell('تفريغ البيانات'), bd=sh.bd;
-  bd.innerHTML='<p class="bad"><b>تحذير:</b> هذه العملية تحذف نهائياً الطلاب والاشتراكات والدفعات والحضور والمصروفات والاستفسارات وإقفالات الصندوق وسحوبات الشركاء، ولا يمكن التراجع عنها (سلة المحذوفات أيضاً تُفرَّغ). تبقى الحسابات والإعدادات وسجل التحركات.</p>'+
-    '<p class="sub"><b>اختر ما تريد إبقاءه:</b></p>'+
-    '<label class="chk"><input type="checkbox" value="prices" checked><span>قائمة الأسعار</span></label>'+
-    '<label class="chk"><input type="checkbox" value="groups" checked><span>المجموعات والجدول الأسبوعي</span></label>'+
-    '<label class="chk"><input type="checkbox" value="teachers"><span>المعلمون وأجورهم</span></label>'+
-    '<label class="chk"><input type="checkbox" value="employees"><span>الموظفون ورواتبهم (تُحذف سلفهم ودفعاتهم)</span></label>'+
-    '<h3 class="sec">1) نسخة احتياطية أولاً</h3><div class="row"><button class="btn primary" type="button" id="wp-bk">تنزيل نسخة احتياطية كاملة الآن</button></div><div class="sub" id="wp-bkmsg"></div>'+
-    '<h3 class="sec">2) التأكيد</h3><p class="sub">اكتب العبارة التالية حرفياً: <b>مسح كل البيانات</b></p><div class="row"><input id="wp-c" autocomplete="off" style="flex:1"><button class="btn danger" type="button" id="wp-go" disabled>تفريغ الآن</button></div><div class="sub" id="wp-msg"></div>';
-  var done=false, go=bd.querySelector('#wp-go'), c=bd.querySelector('#wp-c');
-  function chk(){ go.disabled=!(done&&c.value.trim()==='مسح كل البيانات'); }
-  bd.querySelector('#wp-bk').onclick=async function(){ var b=this; b.disabled=true;
-    try{ var r=await window.__app.downloadBackup(); if(r!==false){ done=true; bd.querySelector('#wp-bkmsg').textContent='تم تنزيل النسخة. احتفظ بها في مكان آمن.'; bd.querySelector('#wp-bkmsg').className='sub ok'; } }catch(e){ bd.querySelector('#wp-bkmsg').textContent='تعذر تنزيل النسخة، لن يُسمح بالتفريغ بدونها.'; bd.querySelector('#wp-bkmsg').className='sub bad'; }
-    b.disabled=false; chk(); };
-  c.oninput=chk;
-  go.onclick=async function(){
-    if(!confirm('هل أنت متأكد تماماً من تفريغ البيانات؟')) return;
-    go.disabled=true; var keep=[]; bd.querySelectorAll('input[type=checkbox]:checked').forEach(function(x){ keep.push(x.value); });
-    try{ await rpc('wipe_all_data',{p_confirm:'مسح كل البيانات',p_keep:keep}); bd.querySelector('#wp-msg').textContent='تم التفريغ. جارٍ إعادة التحميل…'; bd.querySelector('#wp-msg').className='sub ok'; setTimeout(function(){ location.reload(); },1200); }
-    catch(e){ bd.querySelector('#wp-msg').textContent=adminErr(e); bd.querySelector('#wp-msg').className='sub bad'; go.disabled=false; }
-  };
 }
 
 /* ===== expenses & payroll ===== */
@@ -1972,7 +1948,7 @@ function injectUi(){
   '.eh{display:flex;flex-wrap:wrap;gap:10px;align-items:baseline;justify-content:space-between}.advs{margin:4px 0;padding-inline-start:20px;font-size:13px}.row.wrap{flex-wrap:wrap}.t-ok{color:var(--ok)}'+
   '.noon-modal label.chk{display:inline-flex;gap:6px;align-items:center;padding:4px 12px;border:1px solid var(--line);border-radius:999px;font-weight:600;cursor:pointer;background:var(--surface)}.noon-modal label.chk input{width:auto;margin:0}.frm label.grow{flex:1;min-width:200px}.frm input,.frm select{width:100%;box-sizing:border-box}.frm label{min-width:130px}.noon-modal h3.sec{margin:18px 0 6px;font-size:15px}.noon-modal .steps{padding-inline-start:20px}.pwbox{border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:10px;background:var(--surface2)}.mp{display:inline-flex;gap:8px;align-items:center;font-weight:600;margin-bottom:8px}td.n{text-align:left}'+
   '.iq-n{margin-inline-start:auto;min-width:21px;height:21px;padding:0 6px;border-radius:999px;background:var(--crit,#B3261E);color:#fff;font:700 12px/21px var(--font);text-align:center;box-shadow:0 0 0 2px var(--side-bg,transparent)}.iq-n[hidden]{display:none}#bnav button[data-xtab="more"].has-new{position:relative}#bnav button[data-xtab="more"].has-new::after{content:"";position:absolute;top:5px;inset-inline-start:calc(50% + 6px);width:11px;height:11px;border-radius:50%;background:var(--crit,#B3261E);box-shadow:0 0 0 2px var(--side-bg,#0D2E2D)}.more-item .iq-n{margin-inline-start:auto}'+
-  '.role-owner #noon-nav-exp,.role-staff #noon-nav-log,.role-staff #noon-nav-money,.role-staff #noon-nav-accounts,.role-staff #noon-nav-trash,.role-staff #noon-nav-wipe,.role-staff .tab-btn[data-tab="backup"],.role-staff #backupState,.role-staff [data-act="del-student"],.role-staff [data-xact="mg-open"],.role-staff .bn button[data-tab="backup"]{display:none!important}';
+  '.role-owner #noon-nav-exp,.role-staff #noon-nav-log,.role-staff #noon-nav-money,.role-staff #noon-nav-accounts,.role-staff #noon-nav-trash,.role-staff .tab-btn[data-tab="backup"],.role-staff #backupState,.role-staff [data-act="del-student"],.role-staff [data-xact="mg-open"],.role-staff .bn button[data-tab="backup"]{display:none!important}';
   document.head.appendChild(st);
   pill=document.createElement('div'); pill.id='noon-pill'; pill.title='اضغط لتحديث البيانات الآن'; document.body.appendChild(pill); setStatus('init');
   pill.onclick=function(){ syncNow(true); };
@@ -2004,9 +1980,9 @@ function injectUi(){
     var tr=document.createElement('button'); tr.className='tab-btn'; tr.type='button'; tr.id='noon-nav-trash';
     tr.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg><span>سلة المحذوفات</span>';
     tr.onclick=function(){ openTrash(); }; nav.appendChild(tr);
-    var wp=document.createElement('button'); wp.className='tab-btn'; wp.type='button'; wp.id='noon-nav-wipe';
-    wp.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg><span>تفريغ البيانات</span>';
-    wp.onclick=function(){ openWipe(); }; nav.appendChild(wp);
+    /* the owner's own order; the phone's «المزيد» list follows the same one */
+    ['dash','students','attendance','#noon-nav-today','#noon-nav-tt','#noon-nav-money','#noon-nav-exp','#noon-nav-inq','reports','backup','#noon-nav-log','settings','#noon-nav-accounts','#noon-nav-trash'].forEach(function(k){
+      var e=k.charAt(0)==='#'?document.getElementById(k.slice(1)):nav.querySelector('.tab-btn[data-tab="'+k+'"]'); if(e) nav.appendChild(e); });
   }
   var foot=document.querySelector('.side-foot');
   if(foot){
@@ -5243,11 +5219,10 @@ function buildBottomBar(){
   sync();
 }
 function openMore(){
-  var side=[['backup'],['settings']], rows=[];
+  var rows=[];
   function visible(b){ return b&&getComputedStyle(b).display!=='none'; }
   function add(btn){ if(!btn||!visible(btn)) return; var lab=(btn.querySelector('span')||btn).textContent.trim(), s=btn.querySelector('svg'); rows.push({lab:lab,svg:s?s.outerHTML:'',el:btn,n:btn.id==='noon-nav-inq'?(window.NOON_INQ_NEW||0):0}); }
-  side.forEach(function(s){ add(document.querySelector('.nav .tab-btn[data-tab="'+s[0]+'"]')); });
-  ['noon-nav-today','noon-nav-log','noon-nav-money','noon-nav-exp','noon-nav-tt','noon-nav-inq','noon-nav-trash','noon-nav-wipe','noon-nav-accounts'].forEach(function(id){ add(document.getElementById(id)); });
+  [].forEach.call(document.querySelectorAll('.nav .tab-btn'),function(b){ if(['dash','students','attendance','reports'].indexOf(b.dataset.tab)<0) add(b); });   /* those four are in the bottom bar */
   var who=(document.getElementById('noon-who')||{}).textContent||'', st=(document.getElementById('saveState')||{}).textContent||'';
   var o=xModal('المزيد','<div class="more-who sub">'+esc(who)+(st?' · '+esc(st):'')+'</div><div class="more-list">'+rows.map(function(r,i){ return '<button type="button" class="more-item" data-xact="more-go" data-i="'+i+'">'+r.svg+'<span>'+esc(r.lab)+'</span>'+(r.n?'<b class="iq-n">'+r.n+'</b>':'')+'</button>'; }).join('')+
     (document.getElementById('noon-logout')?'<button type="button" class="more-item out" data-xact="more-out"><span>تسجيل الخروج</span></button>':'')+'</div>');
