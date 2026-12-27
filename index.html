@@ -356,11 +356,11 @@ var MAP={
     row:function(d,full){ var o={}; if(full||'name' in d) o.name=d.name; if(full||'phone' in d) o.phone=d.phone||''; if(full||'guardian' in d) o.guardian=d.guardian||'';
       if(full||'guardianPhone' in d) o.guardian_phone=d.guardianPhone||''; if(full||'motherPhone' in d) o.mother_phone=d.motherPhone||''; if(d.guardianOtherPhone||(!full&&'guardianOtherPhone' in d)) o.other_phone=String(d.guardianOtherPhone||'').slice(0,40); if(full||'notes' in d) o.notes=d.notes||''; if(full||'joined' in d) o.joined=d.joined||null; if(full||'status' in d) o.status=d.status||'active'; if(full||'grade' in d) o.grade=d.grade?Number(d.grade):null; if(d.gradeOther||(!full&&'gradeOther' in d)) o.grade_other=String(d.gradeOther||'').slice(0,60); return o; }},
   subs:{path:'subscriptions',order:'created_at.asc,id.asc',
-    doc:function(r){ var o={studentId:r.student_id,course:r.course,start:r.start_date,end:r.end_date,months:r.months,fee:Number(r.fee),at:Date.parse(r.created_at)||0}; if(r.due_on) o.dueOn=r.due_on; if(r.kind==='session') o.kind='session'; if(r.kind==='pack'){ o.kind='pack'; o.sessionsTotal=r.sessions_total; o.sessionsAdjust=r.sessions_adjust||0; } if(Number(r.discount)>0){ o.discount=Number(r.discount); o.discountPct=r.discount_pct==null?null:Number(r.discount_pct); o.discountReason=r.discount_reason||''; o.discountBy=r.discount_by||''; } if(r.teacher_id) o.teacherId=r.teacher_id; if(r.subjects) o.subjects=r.subjects; if(r.vip){ o.vip=true; if(r.minutes) o.minutes=r.minutes; } return o; },
+    doc:function(r){ var o={studentId:r.student_id,course:r.course,start:r.start_date,end:r.end_date,months:r.months,fee:Number(r.fee),at:Date.parse(r.created_at)||0}; if(r.due_on) o.dueOn=r.due_on; if(r.kind==='session') o.kind='session'; if(r.kind==='pack'){ o.kind='pack'; o.sessionsTotal=r.sessions_total; o.sessionsAdjust=r.sessions_adjust||0; if(r.auto_deduct===false) o.autoOff=true; } if(Number(r.discount)>0){ o.discount=Number(r.discount); o.discountPct=r.discount_pct==null?null:Number(r.discount_pct); o.discountReason=r.discount_reason||''; o.discountBy=r.discount_by||''; } if(r.teacher_id) o.teacherId=r.teacher_id; if(r.subjects) o.subjects=r.subjects; if(r.vip){ o.vip=true; if(r.minutes) o.minutes=r.minutes; } return o; },
     row:function(d,full){ var o={}; if(full||'studentId' in d) o.student_id=d.studentId; if(full||'course' in d) o.course=d.course; if(full||'start' in d) o.start_date=d.start;
       if(full||'end' in d) o.end_date=d.end; if(full||'months' in d) o.months=d.months; if('dueOn' in d) o.due_on=d.dueOn||null; if(full||'fee' in d) o.fee=d.fee; if(full||'kind' in d) o.kind=d.kind==='session'?'session':(d.kind==='pack'?'pack':'month');
       if(d.vip){ o.vip=true; if(d.minutes) o.minutes=Number(d.minutes); }
-      if(full||'sessionsTotal' in d) o.sessions_total=(d.kind==='pack'||!full)?Number(d.sessionsTotal):null; if(full||'sessionsAdjust' in d) o.sessions_adjust=Number(d.sessionsAdjust)||0;
+      if(full||'sessionsTotal' in d) o.sessions_total=(d.kind==='pack'||!full)?Number(d.sessionsTotal):null; if(full||'sessionsAdjust' in d) o.sessions_adjust=Number(d.sessionsAdjust)||0; if(d.autoOff||(!full&&'autoOff' in d)) o.auto_deduct=!d.autoOff;
       if(full||'discount' in d){ o.discount=Number(d.discount)||0; o.discount_pct=d.discountPct||null; o.discount_reason=d.discountReason||''; }
       if(full||'teacherId' in d) o.teacher_id=d.teacherId||null; if(full||'subjects' in d) o.subjects=String(d.subjects||'').slice(0,200); return o; }},
   payments:{path:'payments',order:'created_at.asc,id.asc',
@@ -414,7 +414,8 @@ function fire(name,force){
 }
 window.NOON_TEACHERS=[]; window.NOON_PRICES=[]; window.NOON_GROUPS=[];
 window.NOON_GRADES=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','أولى ثانوي','ثانية ثانوي','ثالثة ثانوي'];
-async function loadPlan(){ try{ var a=await http('GET','/rest/v1/price_list?select=grade,plan,subjects,price&order=grade.asc,plan.asc,subjects.asc'); window.NOON_PRICES=Array.isArray(a.data)?a.data:[]; var g=await http('GET','/rest/v1/groups?select=*&order=grade.asc,subject.asc'); window.NOON_GROUPS=Array.isArray(g.data)?g.data:[]; }catch(e){} }
+var grSig='';
+async function loadPlan(){ try{ var a=await http('GET','/rest/v1/price_list?select=grade,plan,subjects,price&order=grade.asc,plan.asc,subjects.asc'); window.NOON_PRICES=Array.isArray(a.data)?a.data:[]; var g=await http('GET','/rest/v1/groups?select=*&order=grade.asc,subject.asc'); window.NOON_GROUPS=Array.isArray(g.data)?g.data:[]; var sg=JSON.stringify(window.NOON_GROUPS); if(sg!==grSig){ grSig=sg; if(window.NOON_REDRAW) window.NOON_REDRAW(); } }catch(e){} }
 function teacherName(id){ var t=(window.NOON_TEACHERS||[]).filter(function(x){return x.id===id;})[0]; return t?t.name:''; }
 async function loadTeachers(){ loadPlan(); try{ var r=await http('GET','/rest/v1/teachers?select=id,name,active&order=name.asc'); window.NOON_TEACHERS=Array.isArray(r.data)?r.data:[]; }catch(e){} }
 async function refreshTables(names){
@@ -436,7 +437,7 @@ async function loadSessions(){
     var t=await fetchAll('/rest/v1/teacher_sessions?select=day,group_id,teacher_id,status&day=gte.'+since+'&order=day.asc,group_id.asc');
     var sp=[]; try{ sp=await fetchAll('/rest/v1/special_days?select=day,kind,title&day=gte.'+since+'&order=day.asc'); }catch(e){ sp=window.NOON_SPECIAL||[]; }   /* table added in a later update */
     var sig=JSON.stringify([m,g,o,t,sp]);
-    window.NOON_SM=m; window.NOON_SG=g; window.NOON_OFF=o; window.NOON_TS=t; window.NOON_SPECIAL=sp;
+    window.NOON_SM=m; window.NOON_SG=g; window.NOON_OFF=o; window.NOON_TS=t; window.NOON_SPECIAL=sp; window.NOON_SES_OK=true;
     if(sig!==smSig){ smSig=sig; if(window.NOON_REDRAW) window.NOON_REDRAW(); }
   }catch(e){}
 }
@@ -693,7 +694,7 @@ function openImport(source,label){
 /* ---------- activity log page ---------- */
 var OPS={INSERT:'إضافة',UPDATE:'تعديل',DELETE:'حذف',EXPORT:'تصدير',IMPORT:'استيراد',RESTORE:'استعادة',LOGIN:'دخول',LOGOUT:'خروج',ADMIN:'إجراء إداري'};
 var SECS={students:'الطلاب',subscriptions:'الاشتراكات',payments:'الدفعات',attendance:'الحضور',settings:'الإعدادات',system:'النظام',accounts:'الحسابات',expenses:'المصروفات',employees:'الموظفون',employee_salaries:'رواتب الموظفين',advances:'السلف',salary_payments:'دفع الرواتب',teachers:'المعلمون',teacher_terms:'أجور المعلمين',teacher_payments:'دفعات المعلمين',inquiries:'الاستفسارات',groups:'المجموعات',price_list:'قائمة الأسعار',cash_closings:'إقفال الصندوق',subscription_groups:'مجموعات الباقة',session_marks:'حضور الحصص',group_off:'حصص مؤجلة',teacher_sessions:'حضور المعلمين',partners:'الشركاء',partner_draws:'سحوبات الشركاء',partner_settings:'إعدادات الشركاء',trash:'سلة المحذوفات'};
-var FIELDS={grade_other:'الصف (أخرى)',vip:'حصة VIP',minutes:'مدة الحصة (دقيقة)',name:'الاسم',phone:'الهاتف',guardian:'ولي الأمر',other_phone:'هاتف ولي الأمر (آخر)',guardian_phone:'هاتف الأب',mother_phone:'هاتف الأم',notes:'ملاحظات',joined:'تاريخ الانضمام',course:'الدورة',start_date:'البداية',end_date:'النهاية',months:'الأشهر',fee:'الرسوم',kind:'النوع',amount:'المبلغ',paid_on:'تاريخ الدفع',note:'ملاحظة',mark:'العلامة',day:'اليوم',data:'الإعدادات',student_id:'الطالب',sub_id:'الاشتراك',category:'التصنيف',description:'البيان',on_date:'التاريخ',employee_id:'الموظف',period_start:'بداية الفترة',start_day:'يوم بداية الشهر',active:'يعمل',from_date:'يسري من',email:'البريد',role:'الصلاحية',status:'الحالة',method:'طريقة الدفع',discount:'الخصم',discount_pct:'نسبة الخصم',discount_reason:'سبب الخصم',discount_by:'بواسطة',subjects:'المواد',grade:'الصف',subject:'المادة',slots:'مواعيد الحصص',plan:'الخطة',price:'السعر',teacher_id:'المعلم',pay_type:'نوع الأجر',rate:'القيمة',interest:'الاهتمام',follow_up:'موعد المتابعة',created_by:'سجّله',sessions_total:'عدد الحصص',sessions_adjust:'تعديل الرصيد',group_id:'المجموعة',moved_to:'أُجّلت إلى',moved_t:'وقت التعويض',partner_id:'الشريك',drawn_on:'تاريخ السحب',reserve_pct:'الاحتياطي %'};
+var FIELDS={auto_deduct:'الخصم التلقائي للحصص',slots_hist:'المواعيد السابقة',grade_other:'الصف (أخرى)',vip:'حصة VIP',minutes:'مدة الحصة (دقيقة)',name:'الاسم',phone:'الهاتف',guardian:'ولي الأمر',other_phone:'هاتف ولي الأمر (آخر)',guardian_phone:'هاتف الأب',mother_phone:'هاتف الأم',notes:'ملاحظات',joined:'تاريخ الانضمام',course:'الدورة',start_date:'البداية',end_date:'النهاية',months:'الأشهر',fee:'الرسوم',kind:'النوع',amount:'المبلغ',paid_on:'تاريخ الدفع',note:'ملاحظة',mark:'العلامة',day:'اليوم',data:'الإعدادات',student_id:'الطالب',sub_id:'الاشتراك',category:'التصنيف',description:'البيان',on_date:'التاريخ',employee_id:'الموظف',period_start:'بداية الفترة',start_day:'يوم بداية الشهر',active:'يعمل',from_date:'يسري من',email:'البريد',role:'الصلاحية',status:'الحالة',method:'طريقة الدفع',discount:'الخصم',discount_pct:'نسبة الخصم',discount_reason:'سبب الخصم',discount_by:'بواسطة',subjects:'المواد',grade:'الصف',subject:'المادة',slots:'مواعيد الحصص',plan:'الخطة',price:'السعر',teacher_id:'المعلم',pay_type:'نوع الأجر',rate:'القيمة',interest:'الاهتمام',follow_up:'موعد المتابعة',created_by:'سجّله',sessions_total:'عدد الحصص',sessions_adjust:'تعديل الرصيد',group_id:'المجموعة',moved_to:'أُجّلت إلى',moved_t:'وقت التعويض',partner_id:'الشريك',drawn_on:'تاريخ السحب',reserve_pct:'الاحتياطي %'};
 function studentName(id){ var s=cache.students.filter(function(x){return x.id===id;})[0]; return s?s.name:null; }
 function fieldVal(k,v){
   if(v==null||v==='') return '—';
@@ -5229,28 +5230,71 @@ document.addEventListener('change',function(e){
 /* ===== stage 4b: class sessions (packs) ===== */
 var PACK_SOON=2;
 var _pi=null;
+var EXC_MAX=2;   /* excused absences that are made up per pack; further ones are charged */
 function packIdx(){
-  var sm=window.NOON_SM||[], sg=window.NOON_SG||[], of=window.NOON_OFF||[];
-  if(_pi&&_pi.sm===sm&&_pi.sg===sg&&_pi.of===of) return _pi;
-  var by={}, gr={}, off={};
-  of.forEach(function(o){ off[o.group_id+'|'+o.day]=1; });
-  sm.forEach(function(m){ if((m.mark==='p'||m.mark==='a')&&!off[m.group_id+'|'+m.day]) (by[m.student_id]=by[m.student_id]||[]).push(m); });
+  var sm=window.NOON_SM||[], sg=window.NOON_SG||[], of=window.NOON_OFF||[], gs=window.NOON_GROUPS||[];
+  if(_pi&&_pi.sm===sm&&_pi.sg===sg&&_pi.of===of&&_pi.gs===gs) return _pi;
+  var by={}, gr={}, off={}, mv={}, g={};
+  of.forEach(function(o){ off[o.group_id+'|'+o.day]=1; if(o.moved_to) mv[o.group_id+'|'+o.moved_to]=1; });
+  sm.forEach(function(m){ if((m.mark==='p'||m.mark==='a'||m.mark==='e')&&!off[m.group_id+'|'+m.day]) (by[m.student_id]=by[m.student_id]||[]).push(m); });
   sg.forEach(function(x){ (gr[x.sub_id]=gr[x.sub_id]||{})[x.group_id]=1; });
-  _pi={sm:sm,sg:sg,of:of,by:by,gr:gr,off:off}; return _pi;
+  gs.forEach(function(x){ g[x.id]=x; });
+  _pi={sm:sm,sg:sg,of:of,gs:gs,by:by,gr:gr,off:off,mv:mv,g:g}; return _pi;
 }
-/* counted sessions (present / absent without excuse) are charged, in day order, to the student's packs */
+/* the weekly timetable that was in force on that day */
+function slotsOn(g,day){
+  var h=Array.isArray(g.slots_hist)?g.slots_hist:[];
+  for(var i=0;i<h.length;i++) if(h[i]&&day<h[i].until) return Array.isArray(h[i].slots)?h[i].slots:[];
+  return g.active?(g.slots||[]):[];
+}
+/* does the group meet on that day (cancelled days out, make-up days in) */
+function groupMeets(gid,day){
+  var ix=packIdx(), g=ix.g[gid], k=gid+'|'+day; if(!g||ix.off[k]) return false; if(ix.mv[k]) return true;
+  var wd=wdOf(day); return slotsOn(g,day).some(function(s){ return s.d===wd; });
+}
+/* every session of the pack's groups is charged once its day has passed: present, absent or not recorded.
+   cancelled days are not charged; the first EXC_MAX excused absences of a pack are made up */
 function packAlloc(sid,subs){
-  var ix=packIdx(), packs=subs.filter(function(s){ return s.kind==='pack'; }).sort(function(a,b){ return a.start<b.start?-1:a.start>b.start?1:0; });
+  var ix=packIdx(), today=todayStr(), packs=subs.filter(function(s){ return s.kind==='pack'; }).sort(function(a,b){ return a.start<b.start?-1:a.start>b.start?1:0; });
   subs.orphans=[];
   if(!packs.length) return;
-  packs.forEach(function(p){ p.cap=(Number(p.sessionsTotal)||0)+(Number(p.sessionsAdjust)||0); p.used=0; p.marks=[]; p.lastDay=''; p.groups=ix.gr[p.id]||{}; });
-  (ix.by[sid]||[]).forEach(function(m){
-    var c=packs.filter(function(p){ return p.start<=m.day&&p.groups[m.group_id]; });
-    if(!c.length){ if(!subs.some(function(s){ return s.kind==='session'&&s.start===m.day&&(ix.gr[s.id]||{})[m.group_id]; })) subs.orphans.push(m); return; }
-    var t=c.filter(function(p){ return p.used<p.cap; })[0]||c[c.length-1];
+  var need=0;
+  packs.forEach(function(p){ p.cap=(Number(p.sessionsTotal)||0)+(Number(p.sessionsAdjust)||0); p.used=0; p.marks=[]; p.lastDay=''; p.groups=ix.gr[p.id]||{}; p.exc=0; p.unrec=0; p.endEst=''; need+=Math.max(0,p.cap)+EXC_MAX; });
+  var ev=(ix.by[sid]||[]).slice(), seen={}; ev.forEach(function(m){ seen[m.group_id+'|'+m.day]=1; });
+  packs.forEach(function(p){
+    if(p.autoOff||!window.NOON_SES_OK) return; var gs=Object.keys(p.groups), d=p.start, n=0; if(!gs.length) return;
+    while(d<today&&n<need){ for(var i=0;i<gs.length;i++){ var k=gs[i]+'|'+d; if(groupMeets(gs[i],d)){ n++; if(!seen[k]){ seen[k]=1; ev.push({day:d,group_id:gs[i],student_id:sid,mark:'u'}); } } } d=addDays(d,1); }
+  });
+  ev.sort(function(a,b){ return a.day<b.day?-1:a.day>b.day?1:(a.mark==='u')-(b.mark==='u'); });
+  ev.forEach(function(m){
+    var c=packs.filter(function(p){ return p.start<=m.day&&p.groups[m.group_id]; }), t;
+    if(m.mark==='u'){ t=c.filter(function(p){ return !p.autoOff&&p.used<p.cap; })[0]; if(!t) return; t.unrec++; }
+    else {
+      if(!c.length){ if(m.mark!=='e'&&!subs.some(function(s){ return s.kind==='session'&&s.start===m.day&&(ix.gr[s.id]||{})[m.group_id]; })) subs.orphans.push(m); return; }
+      t=c.filter(function(p){ return p.used<p.cap; })[0];
+      if(m.mark==='e'){ if(!t) return; if(t.autoOff||t.exc<EXC_MAX){ t.exc++; return; } }
+      if(!t){ if(subs.some(function(s){ return s.kind==='session'&&s.start===m.day&&(ix.gr[s.id]||{})[m.group_id]; })) return;
+        /* a recorded session takes the place of an unrecorded one: they never add up to more than the pack */
+        t=c.slice().reverse().filter(function(p){ return p.unrec>0; })[0];
+        if(t){ for(var x=t.marks.length-1;x>=0;x--) if(t.marks[x].mark==='u'){ t.marks.splice(x,1); break; } t.unrec--; t.used--; }
+        else t=c[c.length-1]; }
+    }
     t.used++; t.marks.push(m); t.lastDay=m.day;
   });
-  packs.forEach(function(p){ p.left=p.cap-p.used; });
+  /* expected last day, by the present timetable */
+  var taken={};
+  packs.forEach(function(p){
+    p.left=p.cap-p.used; if(p.autoOff||p.left<=0) return;
+    var gs=Object.keys(p.groups), d=p.start>today?p.start:today, l=p.left; if(!gs.length) return;
+    for(var n=0;n<400&&l>0;n++,d=addDays(d,1)) for(var i=0;i<gs.length&&l>0;i++){ var k=gs[i]+'|'+d; if(taken[k]||seen[k]||!groupMeets(gs[i],d)) continue; taken[k]=1; if(--l===0) p.endEst=d; }
+  });
+}
+/* his pack for this group is finished: no more sessions until he renews (or pays a single session) */
+function packBlocked(r,gid,day){
+  var c=r.subs.filter(function(s){ return s.kind==='pack'&&s.start<=day&&s.groups&&s.groups[gid]; });
+  if(!c.length||c.some(function(s){ return (s.left||0)>0||(s.marks||[]).some(function(m){ return m.day===day&&m.group_id===gid; }); })) return false;
+  if(r.subs.some(function(s){ return (s.kind==='session'&&s.start===day&&(!sessGroupOf(s)||sessGroupOf(s)===gid))||(s.kind!=='session'&&s.kind!=='pack'&&s.start<=day&&day<=s.end); })) return false;
+  return !(window.NOON_SM||[]).some(function(m){ return m.day===day&&m.group_id===gid&&m.student_id===r.st.id; });
 }
 function packStatus(packs,today){
   var live=packs.filter(function(p){ return p.start<=today&&p.left>0; });
@@ -5280,13 +5324,15 @@ function packCell(s){
 function grpName(id){ var g=(window.NOON_GROUPS||[]).filter(function(x){ return x.id===id; })[0]; return g?((GRADE_NAMES()[g.grade-1]||'')+' — '+g.subject):'(مجموعة محذوفة)'; }
 var DAYN=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'], DAYORD=[6,0,1,2,3,4,5];
 function slotsTxt(g){ return (g.slots||[]).slice().sort(function(a,b){ return DAYORD.indexOf(a.d)-DAYORD.indexOf(b.d)||a.t.localeCompare(b.t); }).map(function(s){ return DAYN[s.d]+' '+s.t; }).join('، '); }
-var MARKN={p:'حاضر',a:'غائب',e:'بعذر'};
+var MARKN={p:'حاضر',a:'غائب',e:'بعذر (خُصمت)',u:'لم تُسجَّل'};
 function packInfoHtml(s){
   var cap=s.cap!=null?s.cap:(Number(s.sessionsTotal)||0)+(Number(s.sessionsAdjust)||0), left=s.left!=null?s.left:cap, used=s.used||0;
   var gl=Object.keys(s.groups||{}).map(grpName);
   var h='<div class="pk"><div class="pk-top"><span class="pill '+(left<0?'crit':left<=PACK_SOON?'warn':'ok')+'">المتبقي '+left+' من '+cap+'</span> <span class="sub">استُهلك '+used+(s.sessionsAdjust?' · تعديل يدوي '+(s.sessionsAdjust>0?'+':'')+s.sessionsAdjust:'')+'</span> '+
     '<button class="btn sm" type="button" data-xact="pk-adj" data-id="'+esc(s.id)+'" data-d="-1" aria-label="إنقاص حصة">−</button><button class="btn sm" type="button" data-xact="pk-adj" data-id="'+esc(s.id)+'" data-d="1" aria-label="إضافة حصة">+</button> '+
     '<button class="btn sm" type="button" data-xact="pk-groups" data-id="'+esc(s.id)+'">المجموعات</button></div>'+
+    (s.autoOff?'<div class="sub"><b class="t-warn">الخصم التلقائي موقوف:</b> تبقى الباقة مفتوحة حتى تُسجَّل حصصها.'+(isOwner()?' <button class="btn sm" type="button" data-xact="pk-auto" data-id="'+esc(s.id)+'" data-on="1">تشغيل الخصم التلقائي</button>':'')+'</div>'
+      :'<div class="sub">'+(s.endEst?'تنتهي حسب الجدول: <b dir="ltr">'+fmtDate(s.endEst)+'</b>':left>0?'لا مواعيد لمجموعاته، فلا يُعرف تاريخ نهايتها':'انتهت'+(s.lastDay?' في <b dir="ltr">'+fmtDate(s.lastDay)+'</b>':''))+(s.unrec?' · <b class="t-warn">منها '+s.unrec+' لم تُسجَّل</b>':'')+(s.exc?' · بعذر '+s.exc+' (تُعوَّض)':'')+(isOwner()&&left>0?' <button class="btn sm" type="button" data-xact="pk-auto" data-id="'+esc(s.id)+'" data-on="0">إيقاف الخصم التلقائي</button>':'')+'</div>')+
     '<div class="sub">المجموعات: '+(gl.length?esc(gl.join('، ')):'<b class="t-crit">لا توجد، اضغط «المجموعات» لاختيارها</b>')+'</div>';
   var ms=(s.marks||[]).slice(-10).reverse();
   if(ms.length) h+='<details class="pk-log"><summary>آخر الحصص المحسوبة ('+(s.marks||[]).length+')</summary>'+ms.map(function(m){ return '<div class="sub">'+fmtDate(m.day)+' · '+esc(grpName(m.group_id))+' · '+MARKN[m.mark]+'</div>'; }).join('')+'</details>';
@@ -5326,6 +5372,7 @@ document.addEventListener('input',function(e){ var t=e.target; if(t&&t.dataset&&
 function nsort(a,b){ return a.day<b.day?-1:a.day>b.day?1:(a.group_id<b.group_id?-1:a.group_id>b.group_id?1:(a.student_id<b.student_id?-1:1)); }
 function errMsg(e){ return e&&e.message?e.message:'خطأ غير معروف'; }
 async function setMark(day,gid,sid,mark){
+  var br=mark&&D.byId[sid]; if(br&&packBlocked(br,gid,day)){ toast('انتهى رصيد '+br.st.name+'. جدّد باقته أو سجّل له حصة منفردة.'); return; }
   var api=window.NOON_API, prev=window.NOON_SM||[];
   var rest=prev.filter(function(m){ return !(m.day===day&&m.group_id===gid&&m.student_id===sid); });
   window.NOON_SM=(mark?rest.concat([{day:day,group_id:gid,student_id:sid,mark:mark}]):rest).sort(nsort);
@@ -5380,14 +5427,14 @@ function leftFor(r,g,day){
 function todaySessions(day){
   var wd=wdOf(day), offs=window.NOON_OFF||[], out=[];
   (window.NOON_GROUPS||[]).forEach(function(g){
-    var sl=(g.slots||[]).filter(function(s){ return s.d===wd; }).sort(function(a,b){ return a.t.localeCompare(b.t); });
-    if(g.active&&sl.length) out.push({g:g,sl:sl,off:offs.filter(function(o){ return o.group_id===g.id&&o.day===day; })[0]||null,mk:null});
+    var sl=slotsOn(g,day).filter(function(s){ return s.d===wd; }).sort(function(a,b){ return a.t.localeCompare(b.t); });
+    if(sl.length) out.push({g:g,sl:sl,off:offs.filter(function(o){ return o.group_id===g.id&&o.day===day; })[0]||null,mk:null});
   });
   offs.forEach(function(o){
     if(o.moved_to!==day) return;
     var g=(window.NOON_GROUPS||[]).filter(function(x){ return x.id===o.group_id; })[0]; if(!g) return;
     if(out.some(function(x){ return x.g.id===g.id&&!x.off; })) return;
-    var ow=wdOf(o.day), os=(g.slots||[]).filter(function(s){ return s.d===ow; })[0]; if(!os) return;
+    var ow=wdOf(o.day), os=slotsOn(g,o.day).filter(function(s){ return s.d===ow; })[0]; if(!os) return;
     out.push({g:g,sl:[{t:o.moved_t||os.t,m:os.m}],off:null,mk:o});
   });
   return out.sort(function(a,b){ return a.sl[0].t.localeCompare(b.sl[0].t)||a.g.grade-b.g.grade; });
@@ -5406,6 +5453,9 @@ function todayHtml(){
   (window.NOON_TS||[]).forEach(function(t){ if(t.day===day) tsm[t.group_id]=t; });
   var items=todaySessions(day);
   var h='<div class="td-nav"><button class="btn sm" type="button" data-xact="td-day" data-d="-1">‹ السابق</button><div class="td-date"><b>'+DAYN[wd]+'</b> <span dir="ltr">'+esc(fmtDate(day))+'</span>'+(day===todayStr()?' <span class="pill ok">اليوم</span>':'')+'</div><button class="btn sm" type="button" data-xact="td-day" data-d="1">التالي ›</button>'+(day!==todayStr()?'<button class="btn sm" type="button" data-xact="td-day" data-d="0">اليوم</button>':'')+'<label class="td-jump"><span class="sub">انتقل إلى</span><input id="td-go" class="ltr dateinput" inputmode="numeric" maxlength="10" placeholder="DD/MM/YYYY" autocomplete="off" value="'+esc(fmtDate(day))+'"></label></div>';
+  if(day<=todayStr()) h+='<div class="row" style="margin:0 0 10px"><button class="btn sm" type="button" data-xact="xs-open">+ حصة إضافية لطالب</button></div>';
+  var xs=(window.NOON_SM||[]).filter(function(m){ return m.day===day&&D.byId[m.student_id]&&!items.some(function(it){ return it.g.id===m.group_id; }); });
+  if(xs.length) h+='<div class="td-g"><div class="td-h"><b>حصص إضافية في هذا اليوم</b></div>'+xs.map(function(m){ return '<div class="td-r"><div class="td-n"><button class="linklike" type="button" data-xact="td-open" data-id="'+esc(m.student_id)+'">'+esc(D.byId[m.student_id].st.name)+'</button> <span class="sub">'+esc(grpName(m.group_id))+' · '+esc(MARKN[m.mark]||'')+'</span></div><div class="td-b"><button class="btn sm" type="button" data-xact="td-mk" data-g="'+esc(m.group_id)+'" data-s="'+esc(m.student_id)+'" data-m="">حذف</button></div></div>'; }).join('')+'</div>';
   if(!items.length) return h+'<div class="empty">لا توجد حصص في جدول هذا اليوم. تُضاف المجموعات ومواعيدها من «الجدول والأسعار».</div>';
   var tchs=(window.NOON_TEACHERS||[]).filter(function(x){ return x.active; });
   return h+items.map(function(it){
@@ -5432,6 +5482,7 @@ function todayHtml(){
       var one=r.subs.some(function(s){ return s.kind==='session'&&s.start===day&&sessGroupOf(s)===g.id; });
       var badge=lf==null?(one?'<span class="pill info">حصة واحدة</span>':'<span class="pill mute">بلا باقة</span>'):'<span class="pill '+(lf<0?'crit':lf<=PACK_SOON?'warn':'ok')+'">'+(lf<0?'زائد '+(-lf):'متبقي '+lf)+'</span>';
       function b(k,l){ return '<button class="mk '+k+(m===k?' on':'')+'" type="button" data-xact="td-mk" data-g="'+esc(g.id)+'" data-s="'+esc(r.st.id)+'" data-m="'+k+'" aria-pressed="'+(m===k)+'">'+l+'</button>'; }
+      if(packBlocked(r,g.id,day)) return '<div class="td-r"><div class="td-n"><button class="linklike" type="button" data-xact="td-open" data-id="'+esc(r.st.id)+'">'+esc(r.st.name)+'</button> <span class="pill crit">انتهى رصيده</span></div><div class="td-b"><button class="btn sm primary" type="button" data-xact="td-renew" data-id="'+esc(r.st.id)+'">تجديد</button><button class="btn sm" type="button" data-xact="td-renew" data-kind="session" data-id="'+esc(r.st.id)+'">حصة منفردة</button></div></div>';
       return '<div class="td-r"><div class="td-n"><button class="linklike" type="button" data-xact="td-open" data-id="'+esc(r.st.id)+'">'+esc(r.st.name)+'</button> '+badge+'</div><div class="td-b">'+b('p','حاضر')+b('a','غائب')+b('e','بعذر')+(m?'<button class="mk x" type="button" data-xact="td-mk" data-g="'+esc(g.id)+'" data-s="'+esc(r.st.id)+'" data-m="" aria-label="مسح">×</button>':'')+'</div></div>';
     }).join('');
     var add='<div class="td-add"><input type="text" id="td-q-'+esc(g.id)+'" data-g="'+esc(g.id)+'" placeholder="+ طالب خارج القائمة (اكتب الاسم)" autocomplete="off"><div class="td-res" id="td-res-'+esc(g.id)+'"></div></div>';
@@ -5835,6 +5886,44 @@ document.addEventListener('click',async function(e){
     await window.NOON_API.guarded('دمج طالبين',['students','subs','payments','attendance'],function(){ return window.NOON_API.http('POST','/rest/v1/rpc/merge_students',{body:{p_keep:keep.id,p_dup:d.id}}); });
     closeX(); toast('تم الدمج'); openDetail(keep.id);
   }catch(x){ b.disabled=false; er.textContent=x&&x.message?x.message:'تعذر الدمج.'; }
+});
+
+/* ---------- packs: extra session for one student, renew from the day screen, automatic deduction on/off ---------- */
+function xsList(q){
+  var rs=q?searchRows(q,8):[]; if(!q) return '<div class="dup-h">اكتب اسم الطالب.</div>'; if(!rs.length) return '<div class="dup-h">لا يوجد طالب بهذا الاسم.</div>';
+  return rs.map(function(r){
+    var gs={}; r.subs.forEach(function(p){ if(p.kind==='pack'&&p.start<=TD.day&&(p.left||0)>0) Object.keys(p.groups||{}).forEach(function(g){ gs[g]=(gs[g]||0)+p.left; }); });
+    var ks=Object.keys(gs);
+    return '<div class="dup-r"><div><b>'+esc(r.st.name)+'</b>'+(ks.length?'':'<div class="sub">لا توجد له باقة فيها رصيد.</div>')+'</div><div class="row" style="justify-content:flex-end">'+(ks.length?ks.map(function(g){ return '<button class="btn sm primary" type="button" data-xact="xs-do" data-g="'+esc(g)+'" data-s="'+esc(r.st.id)+'">'+esc(grpName(g))+' · متبقي '+gs[g]+'</button>'; }).join(' '):'<button class="btn sm" type="button" data-xact="td-renew" data-id="'+esc(r.st.id)+'">تجديد</button>')+'</div></div>';
+  }).join('');
+}
+document.addEventListener('click',async function(e){
+  var b=e.target.closest?e.target.closest('[data-xact]'):null; if(!b) return; var a=b.dataset.xact;
+  if(a==='xs-open'){
+    xModal('حصة إضافية — '+fmtDate(TD.day),'<p style="margin-top:0">تُخصم حصة واحدة من رصيد الطالب وحده، ولا تتأثر بقية المجموعة ولا جدولها.</p><div class="field"><label for="xs-q">الطالب</label><input id="xs-q" autocomplete="off"></div><div id="xs-l" class="mg-l">'+xsList('')+'</div><div class="err" id="xs-err" role="alert"></div>');
+    var q=document.getElementById('xs-q'); q.addEventListener('input',function(){ document.getElementById('xs-l').innerHTML=xsList(q.value.trim()); }); q.focus(); return;
+  }
+  if(a==='xs-do'){
+    var day=TD.day, g=b.dataset.g, sid=b.dataset.s, r=D.byId[sid]; if(!r) return;
+    var has=(window.NOON_SM||[]).some(function(m){ return m.day===day&&m.group_id===g&&m.student_id===sid; });
+    if(!has&&!groupMeets(g,day)){ closeX(); await setMark(day,g,sid,'p'); toast('سُجّلت الحصة الإضافية وخُصمت من رصيده'); return; }
+    /* a session of this group is already counted for him that day, so the second one goes straight to the balance */
+    if(!confirm('للطالب «'+r.st.name+'» حصة عادية مع هذه المجموعة في '+fmtDate(day)+'.\n\nهل حضر حصة ثانية فوقها؟ ستُخصم حصة إضافية من رصيده.\n(إن كان حضر الحصة العادية فقط، اضغط «إلغاء» وسجّله «حاضر» في القائمة.)')) return;
+    var p=r.subs.filter(function(x){ return x.kind==='pack'&&x.start<=day&&(x.left||0)>0&&x.groups&&x.groups[g]; }).sort(function(x,y){ return x.start<y.start?-1:1; })[0]; if(!p) return;
+    b.disabled=true;
+    try{ await S.db.collection('subs').doc(p.id).update({sessionsAdjust:(Number(p.sessionsAdjust)||0)-1}); closeX(); toast('خُصمت الحصة الإضافية من رصيده'); }
+    catch(x){ b.disabled=false; document.getElementById('xs-err').textContent='تعذر الحفظ: '+errMsg(x); }
+    return;
+  }
+  if(a==='td-renew'){
+    closeX(); openDetail(b.dataset.id); var kd=b.dataset.kind||'';
+    setTimeout(function(){ showPanel('renew',undefined,kd||undefined); },60); return;
+  }
+  if(a==='pk-auto'){
+    var on=b.dataset.on==='1';
+    if(!confirm(on?'تشغيل الخصم التلقائي؟\n\nستُخصم الحصص التي مرّت مواعيدها ولم تُسجَّل منذ بداية الباقة، وقد تنتهي الباقة فوراً.':'إيقاف الخصم التلقائي لهذه الباقة؟\n\nستبقى مفتوحة حتى تُسجَّل حصصها كلها.')) return;
+    b.disabled=true; try{ await S.db.collection('subs').doc(b.dataset.id).update({autoOff:!on}); toast(on?'يعمل الخصم التلقائي':'أُوقف الخصم التلقائي'); }catch(x){ b.disabled=false; toast('تعذر الحفظ: '+errMsg(x)); }
+  }
 });
 /* ===================== redesign: topbar user + bell, home hero, stat icons, quick stats ===================== */
 var THP={
@@ -6856,7 +6945,7 @@ document.addEventListener('noon-inq-new',function(ev){ try{ var k=(ev.detail&&ev
   var PD={date:'',t:0,set:null};
   function packDueSet(date){
     var now=Date.now(); if(PD.set&&PD.date===date&&now-PD.t<500) return PD.set;
-    var set={}; try{ todaySessions(date).forEach(function(it){ if(it.off) return; rosterFor(it.g,date).forEach(function(r){ if(r.subs.some(function(x){ return x.kind==='pack'&&x.start<=date&&x.groups&&x.groups[it.g.id]; })) set[r.st.id]=1; }); }); }catch(e){}
+    var set={}; try{ todaySessions(date).forEach(function(it){ if(it.off) return; rosterFor(it.g,date).forEach(function(r){ if(!packBlocked(r,it.g.id,date)&&r.subs.some(function(x){ return x.kind==='pack'&&x.start<=date&&x.groups&&x.groups[it.g.id]; })) set[r.st.id]=1; }); }); }catch(e){}
     PD={date:date,t:now,set:set}; return set;
   }
   var _cv0=coveredOn;
@@ -6875,6 +6964,7 @@ document.addEventListener('noon-inq-new',function(ev){ try{ var k=(ev.detail&&ev
       var r=D.byId[sid]; if(!r) return;
       items.forEach(function(it){
         if(!rosterFor(it.g,date).some(function(x){ return x.st.id===sid; })&&!monthlyOf(r,it.g,date)) return;
+        if(packBlocked(r,it.g.id,date)) return;
         var cur=marks[it.g.id+'|'+sid]||'';
         if(nv==='p'&&!cur) todo.push([it.g.id,sid,'p']);
         else if(ov==='p'&&nv!=='p'&&cur==='p') todo.push([it.g.id,sid,'']);
