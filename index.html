@@ -217,7 +217,7 @@ function friendly(e,what){
   if(/family_bad|family_changed/.test(m)) return mkErr('family','تعذر حفظ الدفعة العائلية، ولم يُحفظ شيء. أعد فتح النافذة وحاول مرة أخرى.');
   if(e.status===404&&/family_pay/.test(m)) return mkErr('family','شغّل ملف SQL رقم 44 أولاً ثم أعد المحاولة.');
   if(/refund_short/.test(m)) return mkErr('refund','المبلغ أكبر من الموجود في '+({drawer:'الدرج',safe:'الخزينة',bank:'المصرف'}[e.details]||'هذا الصندوق')+' حسب المنظومة. اختر مصدراً آخر. لم يُحفظ شيء.');
-  if(/refund_safe_owner/.test(m)) return mkErr('refund','الإرجاع من الخزينة للمالك فقط.');
+  if(/refund_safe_owner/.test(m)) return mkErr('refund','الإرجاع من الخزينة أو المصرف للمالك فقط. اختر الدرج.');
   if(/refund_safe_start/.test(m)) return mkErr('refund','هذا التاريخ قبل بدء الخزينة. اختر الدرج أو المصرف.');
   if(/bad_method/.test(m)) return mkErr('refund','شغّل ملف SQL رقم 47 أولاً ثم أعد المحاولة.');
   if(/settle_owner/.test(m)) return mkErr('settle','هذا الطالب له مبلغ يجب إرجاعه، والإرجاع للمالك فقط. لم يتغيّر شيء.');
@@ -6327,7 +6327,7 @@ function stN(n){ return n===1?'حصة واحدة':n===2?'حصتان':n>=3&&n<=10
 var RB={bal:null}, RB_N={cash:['drawer','الدرج'],safe:['safe','الخزينة'],transfer:['bank','المصرف']};
 function payFrom(p){ return 'من '+(RB_N[p.method]||RB_N.cash)[1]; }
 window.payFrom=payFrom;   /* the reports panel lives in another scope */
-function rbSel(id){ RB.bal=null; return '<select id="'+id+'" class="rb"><option value="cash">نقداً من الدرج</option>'+(isOwner()?'<option value="safe">نقداً من الخزينة</option>':'')+'<option value="transfer">حوالة من المصرف</option></select><div class="sub rb-n" role="status"></div>'; }
+function rbSel(id){ RB.bal=null; return '<select id="'+id+'" class="rb"><option value="cash">نقداً من الدرج</option>'+(isOwner()?'<option value="safe">نقداً من الخزينة</option><option value="transfer">حوالة من المصرف</option>':'')+'</select><div class="sub rb-n" role="status"></div>'; }
 async function rbLoad(){
   if(!isOwner()) return; var el=document.querySelector('select.rb'), t=null;
   try{ t=(await window.NOON_API.http('POST','/rest/v1/rpc/treasury_status',{body:{}})).data; }catch(e){}
