@@ -3967,7 +3967,10 @@ async function submitRenew(){
   if(v.error){ err.textContent=v.error; return; }
   btn.disabled=true; err.textContent='';
   try{ await writeSub(r.st.id,v); toast('تم تفعيل الاشتراك'); showPanel(''); }
-  catch(e){ err.textContent='تعذر الحفظ: '+(e&&e.message?e.message:'خطأ غير معروف'); }
+  catch(e){
+    if(e&&e.subSaved){ showPanel(''); alert('سُجّل الاشتراك أو الحصة، لكن الدفعة لم تُحفظ:\n'+e.message+'\n\nلا تسجّله مرة ثانية. اضغط «تسجيل دفعة» لإضافة المبلغ.'); }
+    else err.textContent='تعذر الحفظ: '+(e&&e.message?e.message:'خطأ غير معروف');
+  }
   btn.disabled=false;
 }
 
@@ -5388,8 +5391,8 @@ document.addEventListener('input',function(e){ var t=e.target; if(t&&t.dataset&&
 /* ----- writes ----- */
 function nsort(a,b){ return a.day<b.day?-1:a.day>b.day?1:(a.group_id<b.group_id?-1:a.group_id>b.group_id?1:(a.student_id<b.student_id?-1:1)); }
 function errMsg(e){ return e&&e.message?e.message:'خطأ غير معروف'; }
-async function setMark(day,gid,sid,mark){
-  var br=mark&&D.byId[sid]; if(br&&packBlocked(br,gid,day)){ toast('انتهى رصيد '+br.st.name+'. جدّد باقته أو سجّل له حصة منفردة.'); return; }
+async function setMark(day,gid,sid,mark,force){
+  var br=mark&&!force&&D.byId[sid]; if(br&&packBlocked(br,gid,day)){ toast('انتهى رصيد '+br.st.name+'. جدّد باقته أو سجّل له حصة منفردة.'); return; }
   var api=window.NOON_API, prev=window.NOON_SM||[];
   var rest=prev.filter(function(m){ return !(m.day===day&&m.group_id===gid&&m.student_id===sid); });
   window.NOON_SM=(mark?rest.concat([{day:day,group_id:gid,student_id:sid,mark:mark}]):rest).sort(nsort);
@@ -6021,6 +6024,29 @@ document.addEventListener('click',function(e){
     waSend(waTargets(r),L.join('\n'),b);
   }
 });
+
+/* ---------- a single session marks its student present by itself (general attendance + the chosen group) ---------- */
+(function(){
+  function mark(sid,v){
+    var day=v.start; if(!day||day>todayStr()) return false;
+    var cur=S.att[day]?S.att[day][sid]:'';
+    if(cur!=='p'){ var o={}; o[sid]='p'; window.NOON_NOLINK=true; try{ setMarks(day,o); }finally{ window.NOON_NOLINK=false; } }   /* only this session: his other groups of that day are left alone */
+    (v.groups||[]).forEach(function(g){ if(!(window.NOON_SM||[]).some(function(m){ return m.day===day&&m.group_id===g&&m.student_id===sid&&m.mark==='p'; })) setMark(day,g,sid,'p',true); });
+    setTimeout(function(){ toast('سُجّل حضوره تلقائياً يوم '+fmtDate(day)); },900);
+    return true;
+  }
+  var _ws=writeSub; writeSub=async function(sid,v){
+    var had={}; S.subs.forEach(function(s){ had[s.id]=1; });
+    try{ var out=await _ws.apply(this,arguments); if(v&&v.kind==='session') mark(sid,v); return out; }
+    catch(e){   /* the subscription was saved but its payment was refused: say so, or it would be saved twice */
+      if(v&&S.subs.some(function(s){ return !had[s.id]&&s.studentId===sid&&s.start===v.start; })){
+        if(v.kind==='session') mark(sid,v);
+        var n=new Error(e&&e.message?e.message:'خطأ غير معروف'); n.subSaved=true; throw n;
+      }
+      throw e;
+    }
+  };
+})();
 /* ===================== redesign: topbar user + bell, home hero, stat icons, quick stats ===================== */
 var THP={
   cal:'<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 10h17M9 15l2 2 4-4"/>',
@@ -7034,7 +7060,7 @@ document.addEventListener('noon-inq-new',function(ev){ try{ var k=(ev.detail&&ev
   setMarks=function(date,obj){
     var before=Object.assign({},(S.att&&S.att[date])||{});
     var r=_sm0.apply(this,arguments);
-    try{ linkGroupMarks(date,obj,before); }catch(e){ if(window.console) console.error(e); }
+    if(!window.NOON_NOLINK) try{ linkGroupMarks(date,obj,before); }catch(e){ if(window.console) console.error(e); }
     return r;
   };
   /* pack students are listed in the general attendance on the days one of their groups meets (they used to be left out) */
