@@ -213,6 +213,9 @@ function friendly(e,what){
   if(/day_closed/.test(m)||/day_closed/.test(String(e.details||''))) return mkErr('day_closed','هذا اليوم مُقفل: لا يمكن إضافة أو تعديل أو حذف نقدية أو مصروف من الدرج بتاريخه. للتصحيح استعمل «استرجاع» أو سجّل العملية بتاريخ اليوم. وللضرورة احذف آخر إقفال من «إقفال الصندوق» ثم عدّل ثم أعد الإقفال.');
   if(/merge_incomplete|merge_same/.test(m)) return mkErr('merge','تعذر الدمج، ولم يتغيّر شيء.');
   if(e.status===404&&/merge_students/.test(m)) return mkErr('merge','شغّل ملف SQL رقم 40 أولاً ثم أعد المحاولة.');
+  if(/family_over/.test(m)) return mkErr('family','المبلغ أكبر من المتبقي على «'+(e.details||'')+'». ربما سُجّلت له دفعة من جهاز آخر. لم يُحفظ شيء، أعد فتح النافذة.');
+  if(/family_bad|family_changed/.test(m)) return mkErr('family','تعذر حفظ الدفعة العائلية، ولم يُحفظ شيء. أعد فتح النافذة وحاول مرة أخرى.');
+  if(e.status===404&&/family_pay/.test(m)) return mkErr('family','شغّل ملف SQL رقم 44 أولاً ثم أعد المحاولة.');
   if(/student_exists/.test(m)) return mkErr('student_exists','هذا الطالب مسجّل من قبل'+(e.details?' باسم «'+e.details+'»':'')+'. افتح ملفه وجدّد اشتراكه بدل تسجيله من جديد.');
   if(e.code==='23505') return mkErr('duplicate','السجل موجود مسبقاً.',{duplicate:true});
   if(e.code==='23503') return mkErr('fk','لا يمكن تنفيذ العملية لأن السجل مرتبط ببيانات أخرى غير موجودة.');
@@ -2546,6 +2549,29 @@ table.imp tbody tr:last-child td{border-bottom:0}
 .ah-c .ah-h{flex:1 1 240px}
 .ah-ch{margin-top:10px}
 
+.rn-debt{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;padding:12px 14px;border-radius:12px;background:var(--warn-bg);color:var(--warn)}
+.rn-debt .sub{color:inherit}
+.eod{margin-bottom:18px}
+.eod-b{padding:6px 18px 12px}
+.eod-r{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+.eod-r:last-child{border-bottom:0}
+.eod-r>div{flex:1;min-width:0}
+.eod-r .btn{flex:none}
+.eod-i{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:14px}
+.eod-i.y{background:var(--ok-bg);color:var(--ok)}
+.eod-i.n{background:var(--warn-bg);color:var(--warn)}
+.eod-i.m{background:var(--mute-bg);color:var(--muted)}
+.np-f{flex-wrap:wrap;gap:6px}
+.np-f input{width:140px}
+@media (max-width:640px){ .np-r{flex-wrap:wrap} .np-r>div:first-child{flex:1 1 100%} .np-f{flex:1 1 100%} .np-f select{width:auto} .np-f input{flex:1;min-width:0} }
+
+.fp-a{display:flex;align-items:center;gap:8px;flex:none}
+.fp-a input{width:110px;font-weight:700}
+.fp-s{margin:10px 0 0;padding:10px 14px;border-radius:10px;font-weight:700}
+.fp-s.ok{background:var(--ok-bg);color:var(--ok)}
+.fp-s.bad{background:var(--warn-bg);color:var(--warn)}
+#fr-b canvas{width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:8px}
+
 /* ===== refined theme: ivory + deep green + logo gold ===== */
 body{font-feature-settings:"lnum" 1,"tnum" 1;-webkit-font-smoothing:antialiased;letter-spacing:.005em}
 h1,h2,h3,.h3{letter-spacing:0}
@@ -3778,6 +3804,7 @@ async function submitStudent(form){
     if(sub.error){ err.textContent=sub.error; return; }
   }
   if(!dupCheck(form,name,id)) return;
+  if(!id&&!phoneOk()) return;
   btn.disabled=true; btn.textContent='جارٍ الحفظ…'; err.textContent='';
   var savedId=null;
   try{
@@ -3965,6 +3992,7 @@ async function submitRenew(){
   if(!S.db){ err.textContent='التخزين غير متاح، لا يمكن الحفظ.'; return; }
   var v=readSubFields($('#rn-box'),true);
   if(v.error){ err.textContent=v.error; return; }
+  if(!debtOk(r,v)) return;
   btn.disabled=true; err.textContent='';
   try{ await writeSub(r.st.id,v); toast('تم تفعيل الاشتراك'); showPanel(''); }
   catch(e){
@@ -4476,10 +4504,10 @@ function receiptModel(){
   var r=D.byId[S.rc.sid]; if(!r) return null;
   var s=r.subs.filter(function(x){ return x.id===S.rc.sub; })[0]; if(!s) return null;
   var pays=r.pays.filter(function(p){ return p.subId===s.id; }).slice().sort(function(a,b){ return a.date<b.date?-1:(a.date>b.date?1:((a.at||0)-(b.at||0))); });
-  return {no:receiptNo(s),center:S.settings.centerName,cur:S.settings.currency,name:r.st.name,course:s.course||'',session:s.kind==='session',vip:s.vip?vipDur(s.minutes):'',start:s.start,end:s.end,months:s.months,fee:s.fee,paid:s.paid,remaining:s.remaining,pays:pays,today:todayStr(),addr:S.settings.address||'',phone:S.settings.phone||'',rnote:S.settings.receiptNote||'',photo:(RC.ph&&RC.ph.sid===r.st.id)?RC.ph.img:null,days:s.kind==='pack'?rcDays(s.id):[],pack:s.kind==='pack'?{total:(Number(s.sessionsTotal)||0)+(Number(s.sessionsAdjust)||0),left:s.left}:null,subjects:s.subjects||'',discount:Number(s.discount)||0,discountPct:s.discountPct||0,discountReason:s.discountReason||'',discountBy:s.discountBy||''};
+  return {no:receiptNo(s),center:S.settings.centerName,cur:S.settings.currency,name:r.st.name,course:s.course||'',session:s.kind==='session',vip:s.vip?vipDur(s.minutes):'',start:s.start,end:s.end,months:s.months,fee:s.fee,paid:s.paid,remaining:s.remaining,pays:pays,today:todayStr(),addr:S.settings.address||'',phone:S.settings.phone||'',rnote:S.settings.receiptNote||'',photo:(RC.ph&&RC.ph.sid===r.st.id)?RC.ph.img:null,days:s.kind==='pack'?rcDays(s.id):[],pack:s.kind==='pack'?{total:(Number(s.sessionsTotal)||0)+(Number(s.sessionsAdjust)||0),left:s.left,endEst:s.endEst||'',ended:(!s.autoOff&&!(s.left>0))?(s.lastDay||''):''}:null,soft:s.kind==='session'?'':'عند تعذّر الحضور يُرجى إبلاغنا مسبقاً، فالحصص تُحتسب في مواعيدها. مع أطيب التمنيات بالتوفيق.',subjects:s.subjects||'',discount:Number(s.discount)||0,discountPct:s.discountPct||0,discountReason:s.discountReason||'',discountBy:s.discountBy||''};
 }
 function drawReceipt(m){
-  var W=RC.W, SC=RC.SC, rows=Math.max(m.pays.length,1), daysH=(m.days&&m.days.length)?84+m.days.length*46:0, H=706+rows*58+440+(m.subjects?130:0)+daysH+((m.addr||m.phone||m.rnote)?80:0), dy=(m.subjects?130:0)+daysH;
+  var W=RC.W, SC=RC.SC, rows=Math.max(m.pays.length,1), daysH=(m.days&&m.days.length)?84+m.days.length*46:0, H=706+rows*58+(m.discount>0?396:350)+(m.subjects?130:0)+daysH+((m.addr||m.phone||m.rnote)?80:0), dy=(m.subjects?130:0)+daysH;
   var cv=document.createElement('canvas'); cv.width=Math.round(W*SC); cv.height=Math.round(H*SC);
   var c=cv.getContext('2d'); c.scale(SC,SC); c.direction='rtl';
   c.fillStyle='#fff'; c.fillRect(0,0,W,H);
@@ -4503,7 +4531,7 @@ function drawReceipt(m){
   cell(xr1,385,colW,'الدورة',m.course||'—');
   cell(xr2,385,colW,'نوع الاشتراك',m.session?(m.vip?'حصة VIP · '+m.vip:'حصة منفردة'):m.pack?'باقة '+m.pack.total+' حصة':'اشتراك شهري ('+(m.months||1)+' شهر)');
   if(m.session){ cell(xr1,495,colW,'تاريخ الحصة',fmtDate(m.start)); }
-  else if(m.pack){ cell(xr1,495,colW,'تاريخ البدء',fmtDate(m.start)); cell(xr2,495,colW,'الحصص المتبقية',m.pack.left+' من '+m.pack.total); }
+  else if(m.pack){ var pe=m.pack.endEst||m.pack.ended, cw=pe?(W-2*M-60)/3:colW; cell(R,495,cw,'تاريخ البدء',fmtDate(m.start)); if(pe) cell(R-cw-30,495,cw,m.pack.endEst?'تنتهي حسب الجدول':'انتهت في',fmtDate(pe)); cell(pe?R-2*(cw+30):xr2,495,cw,'الحصص المتبقية',m.pack.left+' من '+m.pack.total); }
   else { cell(xr1,495,colW,'تاريخ البدء',fmtDate(m.start)); cell(xr2,495,colW,'تاريخ الانتهاء',fmtDate(m.end)); }
   if(m.subjects) cell(R,605,W-2*M,'المواد',m.subjects);
   if(daysH){ var dy0=605+(m.subjects?130:0); T('أيام الحضور',R,dy0,24,500,MU); m.days.forEach(function(L,i){ T(L,R,dy0+44+i*46,fit(L,W-2*M-10,30,700),700,INK); }); }
@@ -4537,13 +4565,10 @@ function drawReceipt(m){
   T(big,sx+sw/2,top+98,fit(big,sw-40,44,700),700,col,'center');
   var last=m.pays.length?m.pays[m.pays.length-1].date:'';
   T(rem>0?m.cur:(last?'آخر دفعة: '+fmtDate(last):''),sx+sw/2,top+152,26,500,MU,'center');
-  // signature + note
-  var sy=top+200+90; c.strokeStyle=INK; c.lineWidth=2; c.beginPath(); c.moveTo(M,sy); c.lineTo(M+380,sy); c.stroke();
-  T('توقيع المستلم',M+190,sy+36,24,500,MU,'center');
   c.restore();
   if(m.rnote) T(m.rnote,W/2,H-122,26,700,'#0F5F58','center');
   if(m.addr||m.phone) T([m.addr,m.phone?'هاتف: '+m.phone:''].filter(Boolean).join('   ·   '),W/2,H-84,24,500,INK,'center');
-  T('رقم الإيصال ثابت، وتتحدّث بياناته عند تسجيل أي دفعة جديدة.',W/2,H-44,22,500,MU,'center');
+  if(m.soft) T(m.soft,W/2,H-44,fit(m.soft,W-2*M,24,500),500,MU,'center');
   return cv;
 }
 function utf16hex(s){ var h='FEFF'; for(var i=0;i<s.length;i++) h+=('0000'+s.charCodeAt(i).toString(16)).slice(-4).toUpperCase(); return h; }
@@ -5150,11 +5175,14 @@ function receiptWaText(m){
 }
 async function sendReceiptWa(){
   var r=S.rc&&D.byId[S.rc.sid]; if(!r) return;
-  var cv=await renderReceipt(); if(!cv) return; var m=RC.model, text=receiptWaText(m);
+  var cv=await renderReceipt(); if(!cv) return;
+  return shareReceiptImage(cv,RC.model.no,r,document.getElementById('rcpt-wa'));
+}
+async function shareReceiptImage(cv,no,r,btn){
   var blob=await new Promise(function(res){ cv.toBlob(res,'image/png'); });
   // phones: the share sheet with the image attached (pick WhatsApp, then the contact)
   try{
-    var f=blob&&new File([blob],'إيصال-'+m.no+'.png',{type:'image/png'});
+    var f=blob&&new File([blob],'إيصال-'+no+'.png',{type:'image/png'});
     if(f&&navigator.canShare&&navigator.share&&navigator.canShare({files:[f]})){ await navigator.share({files:[f],text:(S.settings.waReceipt||'')}); return; }
   }catch(e){ if(e&&e.name==='AbortError') return; }
   // computer: copy the image, open the guardian's chat, the user pastes it
@@ -5162,7 +5190,7 @@ async function sendReceiptWa(){
   try{ if(blob&&navigator.clipboard&&window.ClipboardItem){ await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]); copied=true; } }catch(e){}
   if(!tg.length){ toast(copied?'نُسخت صورة الإيصال. لا يوجد رقم هاتف للطالب، افتح المحادثة والصق الصورة':'لا يوجد رقم هاتف لهذا الطالب'); return; }
   toast(copied?'نُسخت صورة الإيصال، الصقها في المحادثة (Ctrl+V)':'تعذر نسخ الصورة، استخدم زر تنزيل PDF');
-  waSend(tg,S.settings.waReceipt||'',document.getElementById('rcpt-wa'));
+  waSend(tg,S.settings.waReceipt||'',btn);
 }
 (function(){ var row=document.querySelector('#rcpt .row:last-of-type'); if(row&&!document.getElementById('rcpt-wa')){ var b=document.createElement('button'); b.type='button'; b.className='btn wa'; b.id='rcpt-wa'; b.dataset.xact='rcpt-wa'; b.textContent='مشاركة الصورة على واتساب'; row.insertBefore(b,row.firstChild); } })();
 document.addEventListener('click',function(e){
@@ -6047,6 +6075,92 @@ document.addEventListener('click',function(e){
     }
   };
 })();
+
+/* ---------- old debt is shown before a renewal ---------- */
+function debtOf(r){ return r.subs.filter(function(s){ return Number(s.remaining)>0; }).sort(function(a,b){ return a.start<b.start?-1:1; }); }
+function debtSum(l){ return r3(l.reduce(function(t,s){ return t+Number(s.remaining); },0)); }
+function debtOk(r,v){
+  var l=debtOf(r); if(!l.length||v.kind==='session') return true;
+  var c=(S.settings||{}).currency||'';
+  return confirm('على «'+r.st.name+'» مبلغ سابق لم يُدفع: '+money(debtSum(l))+' '+c+'\n\n'+l.map(function(s){ return '• '+(s.course||'اشتراك')+' من '+fmtDate(s.start)+': '+money(s.remaining)+' '+c; }).join('\n')+'\n\nهل تريد تجديد اشتراكه رغم ذلك؟');
+}
+(function(){
+  var _sp=showPanel; showPanel=function(name){
+    var out=_sp.apply(this,arguments); if(name!=='renew') return out;
+    var r=D.byId[S.detailId], bx=document.getElementById('rn-box'), old=document.getElementById('rn-debt'); if(old) old.remove(); if(!r||!bx) return out;
+    var l=debtOf(r); if(!l.length) return out; var c=esc((S.settings||{}).currency||'');
+    var d=document.createElement('div'); d.id='rn-debt'; d.className='rn-debt'; d.setAttribute('role','status');
+    d.innerHTML='<div><b>عليه مبلغ سابق: '+money(debtSum(l))+' '+c+'</b>'+l.map(function(s){ return '<div class="sub">'+esc(s.course||'اشتراك')+' · <bdi dir="ltr">'+fmtDate(s.start)+'</bdi> · متبقي '+money(s.remaining)+'</div>'; }).join('')+'</div><button class="btn sm" type="button" data-act="panel" data-panel="pay">تسجيل دفعة</button>';
+    bx.parentNode.insertBefore(d,bx); return out;
+  };
+})();
+/* ---------- students without any phone number ---------- */
+function noPhone(){ return S.students.filter(function(s){ return (s.status||'active')==='active'&&!['phone','guardianPhone','motherPhone','guardianOtherPhone'].some(function(k){ return String(s[k]||'').trim(); }); }).sort(function(a,b){ return a.name.localeCompare(b.name,'ar'); }); }
+function phoneOk(){
+  if(['fs-phone','fs-gphone','fs-mphone','fs-ophone'].some(function(i){ var e=document.getElementById(i); return e&&e.value.trim(); })) return true;
+  return confirm('لم تكتب أي رقم هاتف لهذا الطالب، فلن يصله تذكير ولا رسالة.\n\nهل تريد الحفظ بدون رقم؟');
+}
+function npHtml(){
+  var l=noPhone(); if(!l.length) return '<p class="ok"><b>كل الطلبة لهم رقم هاتف.</b></p>';
+  return '<p style="margin-top:0">اكتب رقماً واحداً على الأقل لكل طالب ثم اضغط «حفظ».</p><div class="mg-l">'+l.map(function(s){ return '<div class="dup-r np-r" data-id="'+esc(s.id)+'"><div><button class="linklike" type="button" data-xact="td-open" data-id="'+esc(s.id)+'">'+esc(s.name)+'</button><div class="sub">'+[s.grade?((window.NOON_GRADES||[])[s.grade-1]||''):(s.gradeOther||''),s.guardian?'ولي الأمر: '+s.guardian:''].filter(Boolean).map(esc).join(' · ')+'</div></div><div class="row np-f"><select aria-label="صاحب الرقم"><option value="guardianPhone">الأب</option><option value="motherPhone">الأم</option><option value="phone">الطالب</option></select><input class="ltr" inputmode="tel" maxlength="20" placeholder="09…" aria-label="رقم الهاتف"><button class="btn sm primary" type="button" data-xact="np-save">حفظ</button></div></div>'; }).join('')+'</div><div class="err" id="np-err" role="alert"></div>';
+}
+/* ---------- «قبل إغلاق اليوم»: what is still open today ---------- */
+var EOD={last:undefined,t:0,busy:false};
+function eodClosing(){   /* the drawer belongs to the owner */
+  if(!isOwner()||EOD.busy||Date.now()-EOD.t<20000) return; EOD.busy=true;
+  window.NOON_API.http('GET','/rest/v1/cash_closings?select=day&order=day.desc&limit=1').then(function(r){ var v=Array.isArray(r.data)&&r.data[0]?r.data[0].day:''; EOD.t=Date.now(); EOD.busy=false; if(v!==EOD.last){ EOD.last=v; eodRender(); } },function(){ EOD.t=Date.now(); EOD.busy=false; });
+}
+function eodSessions(){
+  var today=todayStr(), n=new Date(), now=n.getHours()*60+n.getMinutes(), has={}, out=[];
+  (window.NOON_SM||[]).forEach(function(m){ has[m.day+'|'+m.group_id+'|'+m.student_id]=1; });
+  for(var i=0;i<=7;i++){ var d=addDays(today,-i);
+    todaySessions(d).forEach(function(it){
+      if(it.off) return;
+      if(d===today){ var z=it.sl[it.sl.length-1], e=+z.t.slice(0,2)*60+ +z.t.slice(3,5)+(Number(z.m)||60); if(e>now) return; }
+      var l=rosterFor(it.g,d).filter(function(r){ return !has[d+'|'+it.g.id+'|'+r.st.id]&&!packBlocked(r,it.g.id,d)&&r.subs.some(function(s){ return s.kind==='pack'&&s.start<=d&&s.groups&&s.groups[it.g.id]&&(d===today?(s.left||0)>0:(s.marks||[]).some(function(m){ return m.mark==='u'&&m.day===d&&m.group_id===it.g.id; })); }); });
+      if(l.length) out.push({d:d,g:it.g.id,n:l.length,names:l.map(function(r){ return r.st.name; })});
+    }); }
+  return out;
+}
+function eodLine(ok,txt,btn){ return '<div class="eod-r"><span class="eod-i '+(ok?'y':'n')+'" aria-hidden="true">'+(ok?'✓':'!')+'</span><div>'+txt+'</div>'+(btn||'')+'</div>'; }
+function eodRender(){
+  var st=document.getElementById('stats'); if(!st||!allLoaded()) return;
+  var bx=document.getElementById('eod'); if(!bx){ bx=document.createElement('div'); bx.id='eod'; bx.className='panel eod'; st.parentNode.insertBefore(bx,st.nextSibling); }
+  var today=todayStr(), h='', open=0, c=esc((S.settings||{}).currency||'');
+  if(window.NOON_SES_OK){
+    var ss=eodSessions(); open+=ss.length;
+    if(!ss.length) h+=eodLine(true,'حضور حصص المجموعات مسجّل.');
+    ss.slice(0,5).forEach(function(x){ h+=eodLine(false,'<b>'+(x.d===today?'اليوم':DAYN[wdOf(x.d)]+' <bdi dir="ltr">'+fmtDate(x.d)+'</bdi>')+'</b> · '+esc(grpName(x.g))+': لم يُسجَّل حضور '+esc(x.n<=2?x.names.join(' و'):x.n+' طلاب'),'<button class="btn sm" type="button" data-xact="eod-day" data-d="'+x.d+'">تسجيل</button>'); });
+    if(ss.length>5) h+='<div class="sub">و'+(ss.length-5)+' حصص أخرى في الأيام السبعة الماضية.</div>';
+  }
+  var un=expectedRows(today).filter(function(r){ return !markOf(today,r.st.id); }).length; if(un) open++;
+  h+=eodLine(!un,un?'الحضور العام اليوم: '+un+' بلا تسجيل.':'الحضور العام اليوم مكتمل.',un?'<button class="btn sm" type="button" data-act="tab" data-tab="attendance">فتح الحضور</button>':'');
+  var from=addDays(today,-7), pay=[]; D.rows.forEach(function(r){ r.subs.forEach(function(s){ if(s.kind==='session'&&s.start<=today&&s.start>=from&&Number(s.remaining)>0) pay.push({r:r,s:s}); }); });
+  pay.sort(function(a,b){ return a.s.start<b.s.start?1:-1; }); open+=pay.length;
+  if(!pay.length) h+=eodLine(true,'لا حصص منفردة غير مدفوعة في آخر 7 أيام.');
+  pay.slice(0,5).forEach(function(x){ h+=eodLine(false,'حصة منفردة لم تُدفع: <b>'+esc(x.r.st.name)+'</b> · <bdi dir="ltr">'+fmtDate(x.s.start)+'</bdi> · متبقي '+money(x.s.remaining)+' '+c,'<button class="btn sm" type="button" data-act="open" data-id="'+esc(x.r.st.id)+'">فتح</button>'); });
+  if(pay.length>5) h+='<div class="sub">و'+(pay.length-5)+' حصص منفردة أخرى.</div>';
+  if(isOwner()&&EOD.last!==undefined){
+    var days={}; S.payments.forEach(function(p){ if(p.method!=='transfer'&&p.date>EOD.last&&p.date<=today) days[p.date]=1; }); var k=Object.keys(days).length, done=EOD.last>=today||!k; if(!done) open++;
+    h+=eodLine(done,EOD.last>=today?'الدرج مُقفل اليوم.':!k?'لا نقدية جديدة منذ آخر إقفال (<bdi dir="ltr">'+fmtDate(EOD.last)+'</bdi>).':'الدرج لم يُقفل. '+(EOD.last?'آخر إقفال <bdi dir="ltr">'+fmtDate(EOD.last)+'</bdi>، ':'')+(k===1?'وبعده يوم فيه نقدية.':'وبعده '+k+' أيام فيها نقدية.'),done?'':'<button class="btn sm primary" type="button" data-xact="eod-cash">إقفال الدرج</button>');
+  }
+  var np=noPhone().length;
+  bx.innerHTML='<div class="panel-head"><h2>قبل إغلاق اليوم</h2><span class="pill '+(open?'warn':'ok')+'">'+(open?'باقي '+open:'كل شيء مكتمل')+'</span></div><div class="eod-b">'+h+(np?'<div class="eod-r eod-np"><span class="eod-i m" aria-hidden="true">☎</span><div>طلاب بلا رقم هاتف: <b>'+np+'</b></div><button class="btn sm" type="button" data-xact="np-open">إكمال الأرقام</button></div>':'')+'</div>';
+}
+(function(){ var _rd=renderDash; renderDash=function(){ _rd.apply(this,arguments); try{ eodClosing(); eodRender(); }catch(e){ if(window.console) console.error(e); } }; })();
+document.addEventListener('click',async function(e){
+  var b=e.target.closest?e.target.closest('[data-xact]'):null; if(!b) return; var a=b.dataset.xact;
+  if(a==='eod-day'){ TD.pp=null; openToday(b.dataset.d); }
+  else if(a==='eod-cash'){ EOD.t=0; var m=document.getElementById('noon-nav-money'); if(!m) return; m.click(); var n=0, t=setInterval(function(){ var q=document.querySelector('.tabs button[data-t="cash"]'); if(q){ clearInterval(t); q.click(); } else if(++n>50) clearInterval(t); },100); }
+  else if(a==='np-open') xModal('طلاب بلا رقم هاتف','<div id="np-b">'+npHtml()+'</div>');
+  else if(a==='np-save'){
+    var row=b.closest('.np-r'), er=document.getElementById('np-err'), v=latinDigits(row.querySelector('input').value).trim(), up={}; er.textContent='';
+    if(v.replace(/\D/g,'').length<9||!toIntl(v)){ er.textContent='الرقم غير صحيح. اكتبه هكذا: 0912345678'; row.querySelector('input').focus(); return; }
+    up[row.querySelector('select').value]=v; b.disabled=true;
+    try{ await S.db.doc('students/'+row.dataset.id).update(up); row.remove(); toast('حُفظ الرقم'); if(!document.querySelector('.np-r')) document.getElementById('np-b').innerHTML=npHtml(); }
+    catch(x){ b.disabled=false; er.textContent='تعذر الحفظ: '+errMsg(x); }
+  }
+});
 /* ===================== redesign: topbar user + bell, home hero, stat icons, quick stats ===================== */
 var THP={
   cal:'<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 10h17M9 15l2 2 4-4"/>',
@@ -6584,7 +6698,7 @@ function decoDetailFamily(){
   var sib=siblingsOf(r); if(!sib.length) return;
   var box=document.createElement('div'); box.id='th-fam'; box.className='th-fam';
   box.innerHTML='<span class="sub">الإخوة في المركز:</span> '+sib.map(function(x){ return '<button class="linklike" type="button" data-act="open" data-id="'+esc(x.st.id)+'">'+esc(x.st.name)+'</button>'; }).join('، ')+
-    ' <button class="btn sm wa" type="button" data-xact="fam-wa">رسالة لولي الأمر عن كل الأبناء ('+(sib.length+1)+')</button>';
+    ' <button class="btn sm wa" type="button" data-xact="fam-wa">رسالة لولي الأمر عن كل الأبناء ('+(sib.length+1)+')</button> <button class="btn sm primary" type="button" data-xact="fp-open">دفعة عائلية</button> <button class="btn sm" type="button" data-xact="fp-rc">إيصال عائلي</button>';
   var mh=head.closest('.m-head'); (mh||head).insertAdjacentElement('afterend',box);
 }
 document.addEventListener('click',function(e){
@@ -7136,6 +7250,88 @@ document.addEventListener('noon-inq-new',function(ev){ try{ var k=(ev.detail&&ev
     },60);
   });
 })();
+
+/* ---------- family payment: one amount shared between siblings, saved all together ---------- */
+var FAMP=null;
+function fpFamily(r){ return [r].concat(siblingsOf(r)).sort(function(a,b){ return a.st.name.localeCompare(b.st.name,'ar'); }); }
+function fpOwing(r){ return r.subs.filter(function(s){ return Number(s.remaining)>0; }).sort(function(a,b){ return a.start<b.start?-1:a.start>b.start?1:0; }); }
+/* oldest dues first over the whole family, then child after child */
+function fpSpread(total){
+  var q=[]; FAMP.kids.forEach(function(k,i){ k.subs.forEach(function(s){ q.push({i:i,s:s}); }); }); q.sort(function(a,b){ return a.s.start<b.s.start?-1:a.s.start>b.s.start?1:a.i-b.i; });
+  var out=FAMP.kids.map(function(){ return 0; }), left=total; q.forEach(function(x){ var v=Math.min(left,Number(x.s.remaining)); if(v>0){ out[x.i]=r3(out[x.i]+v); left=r3(left-v); } }); return out;
+}
+function fpOpen(){
+  var r=D.byId[S.detailId]; if(!r) return; var c=esc((S.settings||{}).currency||'');
+  var kids=fpFamily(r).map(function(x){ var l=fpOwing(x); return {id:x.st.id,name:x.st.name,subs:l,debt:r3(l.reduce(function(t,s){ return t+Number(s.remaining); },0))}; }).filter(function(k){ return k.debt>0; });
+  if(!kids.length){ toast('لا يوجد مبلغ متبقٍ على هذه العائلة'); return; }
+  FAMP={kids:kids,debt:r3(kids.reduce(function(t,k){ return t+k.debt; },0)),ids:{},sid:r.st.id};
+  xModal('دفعة عائلية','<form id="f-fam" novalidate><div class="fgrid"><div class="field"><label for="fp-t">المبلغ الكامل ('+c+')</label><input id="fp-t" class="ltr" inputmode="decimal" autocomplete="off" value="'+FAMP.debt+'"></div>'+
+    '<div class="field"><label for="fp-m">طريقة الدفع</label><select id="fp-m"><option value="cash">نقدي</option><option value="transfer">حوالة</option></select></div>'+
+    '<div class="field"><label for="fp-d">التاريخ</label><input id="fp-d" class="ltr dateinput" inputmode="numeric" maxlength="10" placeholder="DD/MM/YYYY" autocomplete="off" value="'+fmtDate(todayStr())+'"></div>'+
+    '<div class="field"><label for="fp-n">ملاحظة (اختياري)</label><input id="fp-n" maxlength="120" autocomplete="off"></div></div>'+
+    '<div class="mg-l fp-l">'+kids.map(function(k,i){ return '<div class="dup-r"><div><b>'+esc(k.name)+'</b><div class="sub">المتبقي '+money(k.debt)+' '+c+(k.subs.length>1?' عن '+k.subs.length+' اشتراكات':'')+'</div></div><label class="fp-a"><span class="sub">يُدفع الآن</span><input class="ltr fp-i" data-i="'+i+'" inputmode="decimal" autocomplete="off" aria-label="المبلغ المدفوع عن '+esc(k.name)+'"></label></div>'; }).join('')+'</div>'+
+    '<div id="fp-s" class="fp-s" role="status"></div><p class="hint">يتوزّع المبلغ على الأقدم استحقاقاً، ويمكنك تعديل نصيب أي طفل. تُسجَّل لكل طفل دفعة مستقلة.</p><div class="err" id="fp-err" role="alert"></div><div class="row"><button class="btn primary" type="submit">حفظ الدفعة</button><button class="btn" type="button" data-xact="close">إلغاء</button></div></form>');
+  fpFill(); document.getElementById('fp-t').select();
+}
+function fpNum(v){ v=latinDigits(v).trim(); if(v==='') return 0; var n=parseAmt(v); return n===null||n===undefined||isNaN(n)?NaN:Number(n); }
+function fpFill(){ var t=fpNum(document.getElementById('fp-t').value), a=fpSpread(isNaN(t)?0:Math.max(0,t)); document.querySelectorAll('.fp-i').forEach(function(e){ e.value=a[+e.dataset.i]||''; }); fpSum(); }
+function fpState(){
+  var c=(S.settings||{}).currency||'', t=fpNum(document.getElementById('fp-t').value), sh=[].map.call(document.querySelectorAll('.fp-i'),function(e){ return fpNum(e.value); }), sum=r3(sh.reduce(function(a,b){ return a+b; },0)), err='';
+  if(isNaN(t)||t<=0) err='اكتب المبلغ الكامل.'; else if(sh.some(function(v){ return isNaN(v)||v<0; })) err='أحد المبالغ غير صحيح.';
+  else if(t>FAMP.debt) err='المبلغ أكبر من المتبقي على العائلة ('+money(FAMP.debt)+' '+c+'). صحّح المبلغ.';
+  else { var k=sh.findIndex(function(v,i){ return v>FAMP.kids[i].debt; }); if(k>=0) err='نصيب '+FAMP.kids[k].name+' أكبر من المتبقي عليه ('+money(FAMP.kids[k].debt)+' '+c+').'; else if(sum!==t) err=sum<t?'بقي '+money(r3(t-sum))+' '+c+' لم يُوزَّع.':'الموزَّع أكبر من المبلغ بـ '+money(r3(sum-t))+' '+c+'.'; }
+  return {t:t,sh:sh,sum:sum,err:err};
+}
+function fpSum(){ var x=fpState(), c=(S.settings||{}).currency||'', e=document.getElementById('fp-s'); e.className='fp-s '+(x.err?'bad':'ok'); e.textContent=x.err||('موزَّع بالكامل: '+money(x.sum)+' '+c+(FAMP.debt>x.sum?' · يبقى على العائلة '+money(r3(FAMP.debt-x.sum))+' '+c:' · لا يبقى شيء')); }
+document.addEventListener('input',function(e){ if(!FAMP||!e.target) return; if(e.target.id==='fp-t') fpFill(); else if(e.target.classList&&e.target.classList.contains('fp-i')) fpSum(); });
+document.addEventListener('submit',async function(e){
+  if(!e.target||e.target.id!=='f-fam') return; e.preventDefault();
+  var x=fpState(), er=document.getElementById('fp-err'), b=e.target.querySelector('[type=submit]'); er.textContent='';
+  if(x.err){ er.textContent=x.err; return; }
+  var d=parseDIn(document.getElementById('fp-d').value.trim()), m=document.getElementById('fp-m').value; if(!isDate(d)||d>todayStr()){ er.textContent='تحقق من التاريخ. لا يُقبل تاريخ قادم.'; return; }
+  var items=[]; x.sh.forEach(function(v,i){ var left=v; FAMP.kids[i].subs.forEach(function(s){ var a=r3(Math.min(left,Number(s.remaining))); if(!(a>0)) return; left=r3(left-a);
+    var key=s.id+'|'+a+'|'+d+'|'+m; items.push({id:FAMP.ids[key]=FAMP.ids[key]||crypto.randomUUID(),student_id:FAMP.kids[i].id,sub_id:s.id,amount:a}); }); });   /* the same ids on a retry, so nothing is saved twice */
+  b.disabled=true; b.textContent='جارٍ الحفظ…';
+  try{
+    await window.NOON_API.guarded('دفعة عائلية',['payments'],function(){ return window.NOON_API.http('POST','/rest/v1/rpc/family_pay',{body:{p_items:items,p_day:d,p_method:m,p_note:document.getElementById('fp-n').value.trim()}}); });
+    var sid=FAMP.sid; FAMP=null; toast('سُجّلت الدفعة العائلية'); famReceipt(sid,d);
+  }catch(z){ b.disabled=false; b.textContent='حفظ الدفعة'; er.textContent=z&&z.message?z.message:'تعذر الحفظ.'; }
+});
+/* ---- one receipt for the whole family: what was paid on one day ---- */
+function famLastDay(rows){ var by={}; rows.forEach(function(r){ r.pays.forEach(function(p){ if(Number(p.amount)>0) (by[p.date]=by[p.date]||{})[r.st.id]=1; }); }); var ds=Object.keys(by).sort(), two=ds.filter(function(d){ return Object.keys(by[d]).length>1; }); return (two.length?two:ds).pop()||''; }
+function drawFamReceipt(m){
+  var W=RC.W, SC=RC.SC, M=70, R=W-M, H=390+m.rows.length*84+270+(m.addr||m.phone||m.rnote?80:0)+44, cv=document.createElement('canvas'); cv.width=Math.round(W*SC); cv.height=Math.round(H*SC);
+  var c=cv.getContext('2d'); c.scale(SC,SC); c.direction='rtl'; c.fillStyle='#fff'; c.fillRect(0,0,W,H);
+  var INK='#15211F',MU='#66736E',LN='#E6E0D0',OK='#17703F',CR='#B3261E',GD='#CBA131';
+  function T(t,x,y,px,wt,col,al){ c.font=rcFont(px,wt); c.fillStyle=col; c.textAlign=al||'right'; c.textBaseline='alphabetic'; c.fillText(String(t),x,y); }
+  function fit(t,w,px,wt){ var p=px; c.font=rcFont(p,wt); while(p>16&&c.measureText(String(t)).width>w){ p-=2; c.font=rcFont(p,wt); } return p; }
+  function rr(x,y,w,h,r){ c.beginPath(); c.moveTo(x+r,y); c.arcTo(x+w,y,x+w,y+h,r); c.arcTo(x+w,y+h,x,y+h,r); c.arcTo(x,y+h,x,y,r); c.arcTo(x,y,x+w,y,r); c.closePath(); }
+  c.fillStyle='#0D2E2D'; c.fillRect(0,0,W,190); c.fillStyle=GD; c.fillRect(0,190,W,8);
+  var hx=R; if(RCLOGO){ var lh=150, lw=lh*RCLOGO.naturalWidth/RCLOGO.naturalHeight; c.drawImage(RCLOGO,R-lw,20,lw,lh); hx=R-lw-26; }
+  T(m.center,hx,92,fit(m.center,hx-M-300,46,700),700,'#F4E3B0'); T('إيصال عائلي',hx,148,30,500,'#A9C4BF'); T(m.no,M,92,30,700,'#fff','left'); T('التاريخ: '+fmtDate(m.today),M,148,26,500,'#A9C4BF','left');
+  T('المدفوع بتاريخ '+fmtDate(m.day)+(m.how?' · '+m.how:''),R,268,32,700,INK);
+  var y=300; c.fillStyle='#EEF3F1'; rr(M,y,W-2*M,54,10); c.fill(); T('الطالب',R-20,y+36,24,700,MU); T('المدفوع',M+330,y+36,24,700,MU,'left'); T('المتبقي عليه',M+20,y+36,24,700,MU,'left'); y+=54;
+  m.rows.forEach(function(x){ T(x.name,R-20,y+40,fit(x.name,470,30,700),700,INK); T(x.sub,R-20,y+70,fit(x.sub,470,22,500),500,MU); T(money(x.paid)+' '+m.cur,M+330,y+50,30,700,OK,'left'); T(x.rem>0?money(x.rem)+' '+m.cur:'مسدّد',M+20,y+50,28,700,x.rem>0?CR:OK,'left'); y+=84; c.strokeStyle=LN; c.lineWidth=2; c.beginPath(); c.moveTo(M,y); c.lineTo(R,y); c.stroke(); });
+  y+=36; var w2=(W-2*M-40)/2; c.strokeStyle=OK; c.lineWidth=5; rr(R-w2,y,w2,150,18); c.stroke(); T('مجموع المدفوع',R-w2/2,y+50,26,500,MU,'center'); T(money(m.paid)+' '+m.cur,R-w2/2,y+112,46,700,OK,'center');
+  c.strokeStyle=m.rem>0?CR:LN; c.lineWidth=m.rem>0?5:2; rr(M,y,w2,150,18); c.stroke(); T('المتبقي على العائلة',M+w2/2,y+50,26,500,MU,'center'); T(m.rem>0?money(m.rem)+' '+m.cur:'لا يوجد',M+w2/2,y+112,m.rem>0?46:40,700,m.rem>0?CR:OK,'center');
+  if(m.rnote) T(m.rnote,W/2,H-122,26,700,'#0F5F58','center'); if(m.addr||m.phone) T([m.addr,m.phone?'هاتف: '+m.phone:''].filter(Boolean).join('   ·   '),W/2,H-84,24,500,INK,'center');
+  var soft='عند تعذّر الحضور يُرجى إبلاغنا مسبقاً، فالحصص تُحتسب في مواعيدها. مع أطيب التمنيات بالتوفيق.'; T(soft,W/2,H-44,fit(soft,W-2*M,24,500),500,MU,'center'); return cv;
+}
+function famModel(sid,day){
+  var r=D.byId[sid]; if(!r) return null; var all=fpFamily(r), d=day||famLastDay(all); if(!d) return null; var st=S.settings||{}, how={}, rows=[], rem=0;
+  all.forEach(function(x){ var ps=x.pays.filter(function(p){ return p.date===d&&Number(p.amount)>0; }), deb=r3(fpOwing(x).reduce(function(t,s){ return t+Number(s.remaining); },0)); rem=r3(rem+deb); if(!ps.length&&!deb) return;
+    ps.forEach(function(p){ how[p.method==='transfer'?'حوالة':'نقدي']=1; }); var cs={}; ps.forEach(function(p){ var s=x.subs.filter(function(q){ return q.id===p.subId; })[0]; if(s) cs[(s.course||'اشتراك')+' من '+fmtDate(s.start)]=1; });
+    rows.push({name:x.st.name,sub:Object.keys(cs).join(' · ')||(x.status.course||''),paid:r3(ps.reduce(function(t,p){ return t+Number(p.amount); },0)),rem:deb}); });
+  return {no:'F-'+d.replace(/-/g,'')+'-'+String(all.map(function(x){return x.st.id;}).sort()[0]).slice(-4).toUpperCase(),center:st.centerName,cur:st.currency,today:todayStr(),day:d,how:Object.keys(how).join(' + '),rows:rows,paid:r3(rows.reduce(function(t,x){ return t+x.paid; },0)),rem:rem,addr:st.address||'',phone:st.phone||'',rnote:st.receiptNote||''};
+}
+var FAMR=null;
+async function famReceipt(sid,day){
+  var m=famModel(sid,day); if(!m){ toast('لا توجد دفعات لهذه العائلة بعد'); return; }
+  xModal('إيصال عائلي','<div id="fr-b" class="rcpt-paper"><div class="sub">جارٍ إعداد الإيصال…</div></div><div class="row" style="margin-top:12px"><button class="btn wa" type="button" data-xact="fr-wa">مشاركة الصورة على واتساب</button><button class="btn" type="button" data-xact="close">إغلاق</button></div>');
+  await rcFonts(); var b=document.getElementById('fr-b'); if(!b) return; var cv=drawFamReceipt(m); cv.setAttribute('role','img'); cv.setAttribute('aria-label','إيصال عائلي '+m.no); b.innerHTML=''; b.appendChild(cv); FAMR={cv:cv,m:m,sid:sid};
+}
+document.addEventListener('click',function(e){ var b=e.target.closest?e.target.closest('[data-xact="fp-open"],[data-xact="fp-rc"],[data-xact="fr-wa"]'):null; if(!b) return;
+  if(b.dataset.xact==='fp-open') fpOpen(); else if(b.dataset.xact==='fp-rc') famReceipt(S.detailId); else if(FAMR) shareReceiptImage(FAMR.cv,FAMR.m.no,D.byId[FAMR.sid],b); });
 
 
 window.__app={buildBackup:buildBackup,downloadBackup:downloadBackup,buildPdf:buildPdf};
