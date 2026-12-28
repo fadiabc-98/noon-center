@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="noon-build" content="20-bd199a8b"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="noon-build" content="21-da0a1356"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#0D2E2D"><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="مركز نون">
 <style>html,body{margin:0}[hidden]{display:none!important}</style>
@@ -2594,6 +2594,7 @@ table.imp tbody tr:last-child td{border-bottom:0}
 .st-i:last-child{border-bottom:0}
 .st-i>span:nth-child(2){flex:1;min-width:0}
 .st-i input{width:20px;height:20px;flex:none}
+.ab-steps{margin:0 0 14px;padding-inline-start:22px;line-height:1.9}.ab-steps li{margin-bottom:6px}#ab-code{font:12.5px/1.5 monospace;width:100%;text-align:left}
 
 /* ===== refined theme: ivory + deep green + logo gold ===== */
 body{font-feature-settings:"lnum" 1,"tnum" 1;-webkit-font-smoothing:antialiased;letter-spacing:.005em}
@@ -3240,6 +3241,7 @@ html .bnav button span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
       <div id="bk-status" class="bk-stats"></div>
       <div id="bk-preview" class="panel-box" hidden></div>
 
+      <div class="panel bk-card" id="ab-card" hidden></div>
       <div class="panel bk-card">
         <div class="panel-head"><h2>نسخة على جهازك</h2></div>
         <div class="bk-body">
@@ -3586,8 +3588,10 @@ function renderBanner(){
       }
     }
     if(S.students.length&&S.tab!=='backup'&&!isStaff()){
-      var le=S.meta.lastExport;
-      if(!le) items.push({t:'لم تحفظ نسخة احتياطية على جهازك بعد. احفظ نسخة الآن حتى لا تضيع بياناتك.',go:true});
+      var le=S.meta.lastExport, ab=abState();
+      if(ab==='late') items.push({t:'النسخ التلقائي إلى Google Drive متوقف منذ أكثر من يومين. افتح «حماية البيانات».',go:true,bad:true});
+      if(ab==='ok'){}
+      else if(!le) items.push({t:'لم تحفظ نسخة احتياطية على جهازك بعد. احفظ نسخة الآن حتى لا تضيع بياناتك.',go:true});
       else{
         var dd=diffDays(today,le);
         if(dd>=(S.settings.backupDays||3)) items.push({t:'مضى '+dayWord(dd)+' على آخر نسخة احتياطية على جهازك.',go:true});
@@ -6372,6 +6376,46 @@ function rbNote(){
   var el=document.querySelector('select.rb'); if(!el) return; var a=el.id==='st-m'?(STL&&!stState().err?stState().diff:0):parseAmt((document.getElementById('rf-amt')||{}).value||''), m=rbShort(el.id,a), n=el.parentNode.querySelector('.rb-n'); n.textContent=m; n.className='sub rb-n'+(m?' bad':'');
 }
 ['input','change','click'].forEach(function(v){ document.addEventListener(v,function(){ if(RB.bal&&document.querySelector('select.rb')) setTimeout(function(){ try{ rbNote(); }catch(e){} },0); }); });
+/* ---------- a backup every night into the owner's Google Drive ---------- */
+var AB={st:null,wait:true}, AB_GS="/* نسخة احتياطية تلقائية لمنظومة المركز. لا ترسل هذا الكود لأحد: فيه مفتاح يقرأ بياناتك. */\nconst SITE = '__URL__', APIKEY = '__API__', KEY = '__KEY__';\nconst FOLDER = 'نسخ احتياطية - المنظومة', KEEP_DAYS = 30;\n\n/* شغّل هذه مرة واحدة فقط */\nfunction setup() {\n  ScriptApp.getProjectTriggers().forEach(t => { if (t.getHandlerFunction() === 'nightly') ScriptApp.deleteTrigger(t); });\n  ScriptApp.newTrigger('nightly').timeBased().everyDays(1).atHour(3).inTimezone('Africa/Tripoli').create();\n  nightly();\n  console.log('تم. النسخة الأولى في Google Drive داخل المجلد: ' + FOLDER);\n}\n\nfunction nightly() {\n  try { backup_(); }\n  catch (e) {\n    MailApp.sendEmail(Session.getEffectiveUser().getEmail(), 'تنبيه: النسخة الاحتياطية لم تُحفظ الليلة',\n      'لم تُحفظ النسخة الاحتياطية للمنظومة.\\n\\nالسبب: ' + e.message + '\\n\\nنزّل نسخة يدوياً من صفحة «حماية البيانات». إذا تكرر التنبيه، أعد إعداد النسخ التلقائي من نفس الصفحة.');\n    throw e;\n  }\n}\n\nfunction backup_() {\n  const text = call_('nightly_backup', { p_key: KEY }), d = JSON.parse(text);\n  if (d.app !== 'student-system' || !d.students || !d.payments || !d.owner) throw new Error('الملف المستلم غير مكتمل');\n  const props = PropertiesService.getScriptProperties(), folder = folder_(props);\n  const name = 'noon-' + Utilities.formatDate(new Date(), 'Africa/Tripoli', 'yyyy-MM-dd') + '.json';\n  const old = list_(folder).filter(f => f.name === name);\n  const file = folder.createFile(Utilities.newBlob(text, 'application/json', name)), size = file.getSize();\n  if (JSON.parse(file.getBlob().getDataAsString('UTF-8')).payments.length !== d.payments.length) throw new Error('الملف لم يُحفظ كاملاً في Drive');\n  old.forEach(f => f.file.setTrashed(true));\n\n  /* إذا نقص عدد الطلبة أو الدفعات فجأة: تنبيه، ولا يُحذف أي ملف قديم */\n  const before = JSON.parse(props.getProperty('last') || '{\"s\":0,\"p\":0}');\n  const shrunk = d.students.length < before.s * 0.7 || d.payments.length < before.p * 0.7;\n  if (shrunk) MailApp.sendEmail(Session.getEffectiveUser().getEmail(), 'تنبيه: نقص كبير في بيانات المنظومة',\n    'الطلبة: ' + before.s + ' ثم ' + d.students.length + '\\nالدفعات: ' + before.p + ' ثم ' + d.payments.length + '\\n\\nإذا لم تحذفها بنفسك، فالنسخ السابقة محفوظة في مجلد: ' + FOLDER);\n  else clean_(folder);\n  props.setProperty('last', JSON.stringify({ s: d.students.length, p: d.payments.length }));\n  call_('nightly_backup_done', { p_key: KEY, p_name: name, p_bytes: size, p_students: d.students.length, p_payments: d.payments.length });\n}\n\n/* يبقى آخر 30 ملفاً، وأول ملف من كل شهر */\nfunction clean_(folder) {\n  const all = list_(folder).sort((a, b) => a.name < b.name ? 1 : -1), first = {};\n  all.forEach(f => { first[f.name.slice(5, 12)] = f.name; });\n  all.slice(KEEP_DAYS).forEach(f => { if (first[f.name.slice(5, 12)] !== f.name) f.file.setTrashed(true); });\n}\nfunction list_(folder) {\n  const out = [], it = folder.getFiles();\n  while (it.hasNext()) { const f = it.next(), n = f.getName(); if (/^noon-\\d{4}-\\d\\d-\\d\\d\\.json$/.test(n) && !f.isTrashed()) out.push({ name: n, file: f }); }\n  return out;\n}\nfunction folder_(props) {\n  const id = props.getProperty('folder');\n  if (id) { try { const f = DriveApp.getFolderById(id); if (!f.isTrashed()) return f; } catch (e) {} }\n  const f = DriveApp.createFolder(FOLDER); props.setProperty('folder', f.getId()); return f;\n}\nfunction call_(fn, body) {\n  let why = '';\n  for (let i = 0; i < 3; i++) {\n    if (i) Utilities.sleep(20000 * i);\n    try {\n      const r = UrlFetchApp.fetch(SITE + '/rest/v1/rpc/' + fn, { method: 'post', contentType: 'application/json', headers: { apikey: APIKEY }, payload: JSON.stringify(body), muteHttpExceptions: true });\n      const code = r.getResponseCode(), t = r.getContentText('UTF-8');\n      if (code >= 200 && code < 300) return t;\n      why = /bad_backup_key/.test(t) ? 'المفتاح لم يعد صالحاً، أعد الإعداد من صفحة «حماية البيانات»' : 'رد الخادم ' + code + ' ' + t.slice(0, 200);\n      if (/bad_backup_key/.test(t)) break;\n    } catch (e) { why = e.message; }\n  }\n  throw new Error(why);\n}\n";
+function abState(){ var s=AB.st; if(!s||!s.on) return ''; var t=Date.parse(s.last_at||'')||0; return t&&Date.now()-t<50*3600000?'ok':!t&&Date.now()-Date.parse(s.created_at)<50*3600000?'new':'late'; }
+async function abLoad(){
+  if(!isOwner()){ AB.wait=false; return; }
+  try{ AB.st=(await window.NOON_API.http('POST','/rest/v1/rpc/auto_backup_status',{body:{}})).data; }catch(e){ AB.st=null; }
+  AB.wait=false; abCard(); try{ renderHeader(); }catch(e){}
+}
+function abWhen(x){ var d=new Date(x), p=function(n){ return ('0'+n).slice(-2); }; return '<bdi dir="ltr">'+p(d.getDate())+'/'+p(d.getMonth()+1)+'/'+d.getFullYear()+' '+p(d.getHours())+':'+p(d.getMinutes())+'</bdi>'; }
+function abCard(){
+  var c=document.getElementById('ab-card'); if(!c) return; c.hidden=!isOwner(); if(c.hidden) return;
+  var s=AB.st, k=abState(), h;
+  if(!s) h='<p>تعذّر قراءة الحالة. تأكد من الاتصال، ومن تشغيل ملف SQL رقم 50.</p>';
+  else if(!s.on) h='<p>كل ليلة تُحفظ نسخة كاملة في حسابك على Google Drive وحدها، حتى لو كانت أجهزتك مطفأة. تحتاج إعداداً مرة واحدة، والأسهل من الكمبيوتر.</p><div class="row"><button class="btn primary" type="button" data-xact="ab-new">إعداد النسخ التلقائي</button></div>';
+  else h='<p>'+(k==='new'?'<span class="pill info">بانتظار أول نسخة</span> أكمل الخطوات في Google، وشغّل <b>setup</b>.':(k==='ok'?'<span class="pill ok">يعمل</span>':'<span class="pill bad">متوقف</span>')+(s.last_at?' آخر نسخة محفوظة: <b>'+abWhen(s.last_at)+'</b>':' لم تُحفظ أي نسخة بعد.'))+'</p>'+
+    (s.last_at?'<p class="hint">'+esc(s.name||'')+' · '+Math.max(1,Math.round((s.bytes||0)/1024))+' ك.ب · '+(s.students||0)+' طالب · '+(s.payments||0)+' دفعة</p>':'')+(k==='late'?'<p class="t-crit">افحص بريدك: رسالة التنبيه تذكر السبب. وإن لم تجدها، أعد الإعداد، ونزّل نسخة يدوياً الآن.</p>':'')+
+    '<div class="row"><button class="btn sm" type="button" data-xact="ab-load">تحديث الحالة</button><button class="btn sm" type="button" data-xact="ab-new">إعادة الإعداد</button><button class="btn sm danger" type="button" data-xact="ab-off">إيقاف</button></div>';
+  c.innerHTML='<div class="panel-head"><h2>نسخة تلقائية كل ليلة على Google Drive</h2></div><div class="bk-body">'+h+'</div>';
+}
+function abShow(key){
+  var cfg=window.NOON_CONFIG||{}, code=AB_GS.replace('__URL__',String(cfg.url||'').replace(/\/+$/,'')).replace('__API__',cfg.key||'').replace('__KEY__',key);
+  xModal('إعداد النسخ التلقائي','<ol class="ab-steps"><li>اضغط «نسخ الكود».</li><li>افتح <a href="https://script.google.com/home/projects/create" target="_blank" rel="noopener">script.google.com</a> بحساب Google الذي تريد الحفظ فيه.</li><li>امسح كل المكتوب هناك، والصق الكود، ثم احفظ (Ctrl+S).</li><li>من القائمة بجانب Run اختر <b dir="ltr">setup</b>، ثم اضغط <b dir="ltr">Run</b>.</li><li>وافق على الأذونات. إن ظهر «Google hasn’t verified this app» فاضغط <b dir="ltr">Advanced</b> ثم <b dir="ltr">Go to … (unsafe)</b>. تظهر لأن الكود خاص بك وليس تطبيقاً منشوراً.</li><li>ارجع إلى هنا واضغط «تحديث الحالة». يجب أن تظهر كلمة «يعمل».</li></ol>'+
+    '<div class="field wide"><label for="ab-code">الكود</label><textarea id="ab-code" dir="ltr" readonly rows="6" spellcheck="false"></textarea></div><p class="hint">في الكود مفتاح يقرأ بياناتك، فلا ترسله لأحد. لا يظهر مرة ثانية بعد إغلاق النافذة؛ إن احتجته فاضغط «إعادة الإعداد».</p>'+
+    '<div class="row"><button class="btn primary" type="button" data-xact="ab-copy">نسخ الكود</button><button class="btn" type="button" data-xact="ab-load">تحديث الحالة</button></div><p id="ab-msg" class="hint" role="status"></p>');
+  document.getElementById('ab-code').value=code;
+}
+document.addEventListener('click',async function(e){
+  var b=e.target.closest&&e.target.closest('[data-xact^="ab-"]'); if(!b) return; var a=b.dataset.xact, m=document.getElementById('ab-msg'), say=function(t){ if(m) m.textContent=t; else toast(t); };
+  if(a==='ab-copy'){ var t=document.getElementById('ab-code'), ok=false; try{ await navigator.clipboard.writeText(t.value); ok=true; }catch(x){ t.focus(); t.select(); try{ ok=document.execCommand('copy'); }catch(y){} } say(ok?'تم نسخ الكود. الصقه في صفحة Google.':'لم يُنسخ. حدّد النص في المربع وانسخه بنفسك.'); return; }
+  if(a==='ab-new'&&AB.st&&AB.st.on&&!confirm('سيتوقف الكود السابق عن العمل، ويجب لصق الكود الجديد مكانه في Google. هل تريد المتابعة؟')) return;
+  if(a==='ab-off'&&!confirm('سيتوقف النسخ التلقائي. النسخ الموجودة في Google Drive تبقى كما هي. هل تريد الإيقاف؟')) return;
+  b.disabled=true;
+  try{
+    if(a==='ab-new'){ var k=(await window.NOON_API.http('POST','/rest/v1/rpc/auto_backup_key',{body:{}})).data; await abLoad(); abShow(k); return; }
+    if(a==='ab-off') await window.NOON_API.http('POST','/rest/v1/rpc/auto_backup_off',{body:{}});
+    await abLoad(); var z=abState(); if(a==='ab-load') say(z==='ok'?'يعمل. آخر نسخة محفوظة في Google Drive.':z==='new'?'لم تصل أي نسخة بعد. تأكد أنك شغّلت setup ووافقت على الأذونات.':'لا توجد نسخة حديثة.');
+  }catch(x){ say(x.status===404?'شغّل ملف SQL رقم 50 أولاً.':errMsg(x)); }
+  finally{ if(b.isConnected) b.disabled=false; }
+});
+(function(){ var _st=setTab; setTab=function(t){ var r=_st.apply(this,arguments); if(t==='backup'){ abCard(); abLoad(); } return r; }; var _rh=renderHeader, once=false; renderHeader=function(){ var r=_rh.apply(this,arguments); if(!once&&window.CLOUD&&window.CLOUD.role){ once=true; abLoad(); } return r; }; setInterval(function(){ if(once&&!document.hidden) abLoad(); },3600000); })();
 /* ===================== redesign: topbar user + bell, home hero, stat icons, quick stats ===================== */
 var THP={
   cal:'<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 10h17M9 15l2 2 4-4"/>',
@@ -6523,7 +6567,7 @@ function thmApply(v){
 var THBK={shown:false,k:'noon-bk-snooze'};
 function thBackupNag(){
   if(navigator.webdriver) return;   // automated test browsers: the regression suite has its own test for this prompt
-  if(THBK.shown||!allLoaded()||!(window.CLOUD&&window.CLOUD.role==='owner')||!S.students.length||!S.downloads) return;
+  if(abState()==='ok'||AB.wait||THBK.shown||!allLoaded()||!(window.CLOUD&&window.CLOUD.role==='owner')||!S.students.length||!S.downloads) return;
   var le=S.meta&&S.meta.lastExport, t=todayStr(), dd=le?diffDays(t,le):999; if(dd<(S.settings.backupDays||3)) return;
   try{ if(localStorage.getItem(THBK.k)===t) return; }catch(e){}
   if(document.getElementById('x-modal')||(document.getElementById('overlay')&&!document.getElementById('overlay').hidden)) return;
