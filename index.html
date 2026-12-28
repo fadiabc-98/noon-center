@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="noon-build" content="19-c71a2516"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#0D2E2D"><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="مركز نون">
 <style>html,body{margin:0}[hidden]{display:none!important}</style>
@@ -163,6 +163,37 @@ function parseTs(v){
 /* always Western digits, fixed format YYYY-MM-DD HH:MM:SS (local time) */
 function fmtTime(ms){ var d=new Date(ms); if(isNaN(d.getTime())) return '—'; return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())+' '+p2(d.getHours())+':'+p2(d.getMinutes())+':'+p2(d.getSeconds()); }
 function mkErr(code,message,extra){ var e=new Error(message); e.code=code; return Object.assign(e,extra||{}); }
+
+/* ---------- a newer version on the site: the installed app has no refresh button, so it checks by itself ---------- */
+(function(){
+  var mt=document.querySelector('meta[name="noon-build"]'), mine=mt?mt.content:'', t0=Date.now(), last=0, busy=false;
+  window.NOON_VER=mine.split('-')[0];
+  if(!mine||!/^https?:$/.test(location.protocol)||!window.fetch) return;
+  async function newest(){                                   /* only the first lines of the file are read */
+    var r=await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'}); if(!r.ok) return '';
+    var txt=''; if(r.body&&r.body.getReader){ var rd=r.body.getReader(), dec=new TextDecoder(); while(txt.length<600){ var x=await rd.read(); if(x.done) break; txt+=dec.decode(x.value,{stream:true}); } rd.cancel().catch(function(){}); } else txt=await r.text();
+    var m=txt.slice(0,3000).match(/<meta name="noon-build" content="([\w.-]+)"/); return m?m[1]:'';
+  }
+  async function go(id){
+    if(busy) return; busy=true; try{ sessionStorage.setItem('noon-upd',id); }catch(e){}
+    try{ await (await fetch(location.pathname,{cache:'reload'})).text(); }catch(e){}      /* replaces the copy the phone kept */
+    location.replace(location.pathname+'?v='+encodeURIComponent(id));
+  }
+  function typing(){ return !!document.querySelector('#overlay:not([hidden]),#x-modal,.noon-modal:not(.xpage)')||[].some.call(document.querySelectorAll('input:not([type=checkbox]):not([type=radio]),textarea'),function(e){ return e.getClientRects().length&&e.value!==e.defaultValue&&e===document.activeElement; }); }
+  function bar(id){
+    if(document.getElementById('noon-upd')) return; var b=document.createElement('div'); b.id='noon-upd'; b.setAttribute('role','status');
+    b.style.cssText='position:fixed;inset-inline:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:2147483000;max-width:460px;margin-inline:auto;display:flex;gap:10px;align-items:center;justify-content:space-between;padding:12px 14px;border-radius:14px;background:#0D2E2D;color:#fff;font:600 15px var(--font);box-shadow:0 12px 34px rgba(0,0,0,.4)';
+    b.innerHTML='<span>توجد نسخة جديدة من المنظومة</span><button type="button" style="border:0;border-radius:10px;padding:9px 16px;background:#CBA131;color:#1E1A0B;font:700 15px var(--font);cursor:pointer;white-space:nowrap">تحديث الآن</button>';
+    b.lastChild.onclick=function(){ this.disabled=true; this.textContent='جارٍ التحديث…'; go(id); }; document.body.appendChild(b);
+  }
+  async function check(){
+    if(busy||Date.now()-last<120000) return; last=Date.now(); var id=''; try{ id=await newest(); }catch(e){ return; } if(!id||id===mine) return;
+    var tried=''; try{ tried=sessionStorage.getItem('noon-upd')||''; }catch(e){}
+    if(Date.now()-t0<6000&&tried!==id&&!typing()) go(id); else bar(id);      /* just opened: update quietly. In the middle of work: ask */
+  }
+  function boot(){ check(); setInterval(function(){ if(!document.hidden) check(); },600000); document.addEventListener('visibilitychange',function(){ if(!document.hidden) check(); }); window.addEventListener('pageshow',function(e){ if(e.persisted) check(); }); }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',boot); else boot();
+})();
 
 /* ---------- status pill ---------- */
 var pill=null;
@@ -1986,6 +2017,7 @@ function injectUi(){
   }
   var foot=document.querySelector('.side-foot');
   if(foot){
+    var vr=document.createElement('span'); vr.className='state'; vr.id='noon-ver'; vr.textContent='النسخة '+(window.NOON_VER||''); foot.appendChild(vr);
     var u=document.createElement('button'); u.className='btn sm'; u.type='button'; u.id='noon-logout'; u.textContent='تسجيل الخروج';
     u.onclick=function(){ if(confirm('تسجيل الخروج من هذا الجهاز؟')) signOut(); }; foot.appendChild(u);
     var who=document.createElement('span'); who.className='state'; who.id='noon-who'; foot.insertBefore(who,foot.firstChild);
@@ -5233,7 +5265,7 @@ function openMore(){
   [].forEach.call(document.querySelectorAll('.nav .tab-btn'),function(b){ if(['dash','students','attendance','reports'].indexOf(b.dataset.tab)<0) add(b); });   /* those four are in the bottom bar */
   var who=(document.getElementById('noon-who')||{}).textContent||'', st=(document.getElementById('saveState')||{}).textContent||'';
   var o=xModal('المزيد','<div class="more-who sub">'+esc(who)+(st?' · '+esc(st):'')+'</div><div class="more-list">'+rows.map(function(r,i){ return '<button type="button" class="more-item" data-xact="more-go" data-i="'+i+'">'+r.svg+'<span>'+esc(r.lab)+'</span>'+(r.n?'<b class="iq-n">'+r.n+'</b>':'')+'</button>'; }).join('')+
-    (document.getElementById('noon-logout')?'<button type="button" class="more-item out" data-xact="more-out"><span>تسجيل الخروج</span></button>':'')+'</div>');
+    (document.getElementById('noon-logout')?'<button type="button" class="more-item out" data-xact="more-out"><span>تسجيل الخروج</span></button>':'')+'</div><p class="sub" style="text-align:center;margin:12px 0 0">النسخة '+esc((window.NOON_VER||''))+'</p>');
   o.classList.add('sheet'); o.__rows=rows;
 }
 
