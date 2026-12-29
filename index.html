@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="noon-build" content="21-da0a1356"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="noon-build" content="22-7b7326e3"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#0D2E2D"><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="مركز نون">
 <style>html,body{margin:0}[hidden]{display:none!important}</style>
@@ -254,6 +254,10 @@ function friendly(e,what){
   if(/settle_owner/.test(m)) return mkErr('settle','هذا الطالب له مبلغ يجب إرجاعه، والإرجاع للمالك فقط. لم يتغيّر شيء.');
   if(/settle_bad/.test(m)) return mkErr('settle','تغيّرت بيانات الاشتراك، ولم يُحفظ شيء. أغلق النافذة وافتحها من جديد.');
   if(e.status===404&&/settle_sub/.test(m)) return mkErr('settle','شغّل ملف SQL رقم 46 أولاً ثم أعد المحاولة.');
+  if(/swap_present/.test(m)) return mkErr('days','مسجّل حضوره في ذلك اليوم، فلا يمكن تبديله. لم يتغيّر شيء.');
+  if(/swap_bad/.test(m)) return mkErr('days','لا يمكن هذا التبديل: اليوم موجود أصلاً ضمن أيامه، أو بعيد جداً، أو تغيّرت أيامه. لم يتغيّر شيء.');
+  if(/adjust_bad/.test(m)) return mkErr('days','المبلغ غير صحيح أو تغيّر الاشتراك. لم يُحفظ شيء.');
+  if((e.status===404&&/swap_day|adjust_days/.test(m))||(e.code==='PGRST204'&&/'days'/.test(m))) return mkErr('days','شغّل ملف SQL رقم 51 أولاً ثم أعد المحاولة.');
   if(/pay_delete_owner/.test(m)) return mkErr('pay_delete_owner','هذا الحذف للمالك فقط. يمكنك حذف الدفعات التي سجّلتها أنت اليوم، لا غيرها.');
   if(/student_exists/.test(m)) return mkErr('student_exists','هذا الطالب مسجّل من قبل'+(e.details?' باسم «'+e.details+'»':'')+'. افتح ملفه وجدّد اشتراكه بدل تسجيله من جديد.');
   if(e.code==='23505') return mkErr('duplicate','السجل موجود مسبقاً.',{duplicate:true});
@@ -398,8 +402,8 @@ var MAP={
     row:function(d,full){ var o={}; if(full||'name' in d) o.name=d.name; if(full||'phone' in d) o.phone=d.phone||''; if(full||'guardian' in d) o.guardian=d.guardian||'';
       if(full||'guardianPhone' in d) o.guardian_phone=d.guardianPhone||''; if(full||'motherPhone' in d) o.mother_phone=d.motherPhone||''; if(d.guardianOtherPhone||(!full&&'guardianOtherPhone' in d)) o.other_phone=String(d.guardianOtherPhone||'').slice(0,40); if(full||'notes' in d) o.notes=d.notes||''; if(full||'joined' in d) o.joined=d.joined||null; if(full||'status' in d) o.status=d.status||'active'; if(full||'grade' in d) o.grade=d.grade?Number(d.grade):null; if(d.gradeOther||(!full&&'gradeOther' in d)) o.grade_other=String(d.gradeOther||'').slice(0,60); return o; }},
   subs:{path:'subscriptions',order:'created_at.asc,id.asc',
-    doc:function(r){ var o={studentId:r.student_id,course:r.course,start:r.start_date,end:r.end_date,months:r.months,fee:Number(r.fee),at:Date.parse(r.created_at)||0}; if(r.due_on) o.dueOn=r.due_on; if(r.kind==='session') o.kind='session'; if(r.kind==='pack'){ o.kind='pack'; o.sessionsTotal=r.sessions_total; o.sessionsAdjust=r.sessions_adjust||0; if(r.auto_deduct===false) o.autoOff=true; } if(r.settled) o.settled=r.settled; if(Number(r.discount)>0){ o.discount=Number(r.discount); o.discountPct=r.discount_pct==null?null:Number(r.discount_pct); o.discountReason=r.discount_reason||''; o.discountBy=r.discount_by||''; } if(r.teacher_id) o.teacherId=r.teacher_id; if(r.subjects) o.subjects=r.subjects; if(r.vip){ o.vip=true; if(r.minutes) o.minutes=r.minutes; } return o; },
-    row:function(d,full){ var o={}; if(full||'studentId' in d) o.student_id=d.studentId; if(full||'course' in d) o.course=d.course; if(full||'start' in d) o.start_date=d.start;
+    doc:function(r){ var o={studentId:r.student_id,course:r.course,start:r.start_date,end:r.end_date,months:r.months,fee:Number(r.fee),at:Date.parse(r.created_at)||0}; if(r.due_on) o.dueOn=r.due_on; if(r.kind==='session') o.kind='session'; if(r.kind==='pack'){ o.kind='pack'; o.sessionsTotal=r.sessions_total; o.sessionsAdjust=r.sessions_adjust||0; if(r.auto_deduct===false) o.autoOff=true; } if(r.settled) o.settled=r.settled; if(r.days) o.dayList=r.days; if(Number(r.discount)>0){ o.discount=Number(r.discount); o.discountPct=r.discount_pct==null?null:Number(r.discount_pct); o.discountReason=r.discount_reason||''; o.discountBy=r.discount_by||''; } if(r.teacher_id) o.teacherId=r.teacher_id; if(r.subjects) o.subjects=r.subjects; if(r.vip){ o.vip=true; if(r.minutes) o.minutes=r.minutes; } return o; },
+    row:function(d,full){ var o={}; if(full||'studentId' in d) o.student_id=d.studentId; if(full||'course' in d) o.course=d.course; if(full||'start' in d) o.start_date=d.start; if(d.dayList) o.days=d.dayList;
       if(full||'end' in d) o.end_date=d.end; if(full||'months' in d) o.months=d.months; if('dueOn' in d) o.due_on=d.dueOn||null; if(full||'fee' in d) o.fee=d.fee; if(full||'kind' in d) o.kind=d.kind==='session'?'session':(d.kind==='pack'?'pack':'month');
       if(d.vip){ o.vip=true; if(d.minutes) o.minutes=Number(d.minutes); }
       if(full||'sessionsTotal' in d) o.sessions_total=(d.kind==='pack'||!full)?Number(d.sessionsTotal):null; if(full||'sessionsAdjust' in d) o.sessions_adjust=Number(d.sessionsAdjust)||0; if(d.autoOff||(!full&&'autoOff' in d)) o.auto_deduct=!d.autoOff;
@@ -736,7 +740,7 @@ function openImport(source,label){
 /* ---------- activity log page ---------- */
 var OPS={INSERT:'إضافة',UPDATE:'تعديل',DELETE:'حذف',EXPORT:'تصدير',IMPORT:'استيراد',RESTORE:'استعادة',LOGIN:'دخول',LOGOUT:'خروج',ADMIN:'إجراء إداري'};
 var SECS={students:'الطلاب',subscriptions:'الاشتراكات',payments:'الدفعات',attendance:'الحضور',settings:'الإعدادات',system:'النظام',accounts:'الحسابات',expenses:'المصروفات',employees:'الموظفون',employee_salaries:'رواتب الموظفين',advances:'السلف',salary_payments:'دفع الرواتب',teachers:'المعلمون',teacher_terms:'أجور المعلمين',teacher_payments:'دفعات المعلمين',inquiries:'الاستفسارات',groups:'المجموعات',price_list:'قائمة الأسعار',cash_closings:'إقفال الصندوق',subscription_groups:'مجموعات الباقة',session_marks:'حضور الحصص',group_off:'حصص مؤجلة',teacher_sessions:'حضور المعلمين',partners:'الشركاء',partner_draws:'سحوبات الشركاء',partner_settings:'إعدادات الشركاء',trash:'سلة المحذوفات'};
-var FIELDS={settled:'محاسبة بالحصة',auto_deduct:'الخصم التلقائي للحصص',slots_hist:'المواعيد السابقة',grade_other:'الصف (أخرى)',vip:'حصة VIP',minutes:'مدة الحصة (دقيقة)',name:'الاسم',phone:'الهاتف',guardian:'ولي الأمر',other_phone:'هاتف ولي الأمر (آخر)',guardian_phone:'هاتف الأب',mother_phone:'هاتف الأم',notes:'ملاحظات',joined:'تاريخ الانضمام',course:'الدورة',start_date:'البداية',end_date:'النهاية',months:'الأشهر',fee:'الرسوم',kind:'النوع',amount:'المبلغ',paid_on:'تاريخ الدفع',note:'ملاحظة',mark:'العلامة',day:'اليوم',data:'الإعدادات',student_id:'الطالب',sub_id:'الاشتراك',category:'التصنيف',description:'البيان',on_date:'التاريخ',employee_id:'الموظف',period_start:'بداية الفترة',start_day:'يوم بداية الشهر',active:'يعمل',from_date:'يسري من',email:'البريد',role:'الصلاحية',status:'الحالة',method:'طريقة الدفع',discount:'الخصم',discount_pct:'نسبة الخصم',discount_reason:'سبب الخصم',discount_by:'بواسطة',subjects:'المواد',grade:'الصف',subject:'المادة',slots:'مواعيد الحصص',plan:'الخطة',price:'السعر',teacher_id:'المعلم',pay_type:'نوع الأجر',rate:'القيمة',interest:'الاهتمام',follow_up:'موعد المتابعة',created_by:'سجّله',sessions_total:'عدد الحصص',sessions_adjust:'تعديل الرصيد',group_id:'المجموعة',moved_to:'أُجّلت إلى',moved_t:'وقت التعويض',partner_id:'الشريك',drawn_on:'تاريخ السحب',reserve_pct:'الاحتياطي %'};
+var FIELDS={days:'الأيام المحددة',settled:'محاسبة بالحصة',auto_deduct:'الخصم التلقائي للحصص',slots_hist:'المواعيد السابقة',grade_other:'الصف (أخرى)',vip:'حصة VIP',minutes:'مدة الحصة (دقيقة)',name:'الاسم',phone:'الهاتف',guardian:'ولي الأمر',other_phone:'هاتف ولي الأمر (آخر)',guardian_phone:'هاتف الأب',mother_phone:'هاتف الأم',notes:'ملاحظات',joined:'تاريخ الانضمام',course:'الدورة',start_date:'البداية',end_date:'النهاية',months:'الأشهر',fee:'الرسوم',kind:'النوع',amount:'المبلغ',paid_on:'تاريخ الدفع',note:'ملاحظة',mark:'العلامة',day:'اليوم',data:'الإعدادات',student_id:'الطالب',sub_id:'الاشتراك',category:'التصنيف',description:'البيان',on_date:'التاريخ',employee_id:'الموظف',period_start:'بداية الفترة',start_day:'يوم بداية الشهر',active:'يعمل',from_date:'يسري من',email:'البريد',role:'الصلاحية',status:'الحالة',method:'طريقة الدفع',discount:'الخصم',discount_pct:'نسبة الخصم',discount_reason:'سبب الخصم',discount_by:'بواسطة',subjects:'المواد',grade:'الصف',subject:'المادة',slots:'مواعيد الحصص',plan:'الخطة',price:'السعر',teacher_id:'المعلم',pay_type:'نوع الأجر',rate:'القيمة',interest:'الاهتمام',follow_up:'موعد المتابعة',created_by:'سجّله',sessions_total:'عدد الحصص',sessions_adjust:'تعديل الرصيد',group_id:'المجموعة',moved_to:'أُجّلت إلى',moved_t:'وقت التعويض',partner_id:'الشريك',drawn_on:'تاريخ السحب',reserve_pct:'الاحتياطي %'};
 function studentName(id){ var s=cache.students.filter(function(x){return x.id===id;})[0]; return s?s.name:null; }
 function fieldVal(k,v){
   if(v==null||v==='') return '—';
@@ -754,6 +758,7 @@ function fieldVal(k,v){
   if(k==='pay_type') return v==='percent'?'نسبة مئوية':(v==='session'?'مبلغ لكل حصة':'مبلغ ثابت');
   if(k==='teacher_id') return teacherName(v)||'(معلم)';
   if(k==='grade') return (window.NOON_GRADES||[])[v-1]||String(v);
+  if(k==='days'&&Array.isArray(v)) return v.map(function(d){ return d.slice(8)+'/'+d.slice(5,7); }).join('، ');
   if(k==='slots'){ try{ var a=typeof v==='string'?JSON.parse(v):v; return a.length+' حصة أسبوعياً'; }catch(e){ return String(v); } }
   return String(v);
 }
@@ -3125,6 +3130,26 @@ html .bnav button span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
 @supports not (overflow:clip){ @media (max-width:700px){ html,html body{overflow-x:hidden} } }
 /* touch screens: no pinch or double-tap zoom (Settings has a text size option instead); scrolling both ways still works */
 @media (pointer:coarse){html,body{touch-action:pan-x pan-y}}
+.days-only{display:none}
+.subfields[data-kind="days"] .days-only{display:block}
+.subfields[data-kind="days"] .monthly-only,.subfields[data-kind="days"] .plan-only,.subfields[data-kind="days"] .start-f{display:none}
+.dpc{border:1px solid var(--line);border-radius:14px;padding:12px;max-width:440px}
+.dpc-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.dpc-g{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.dpc-g i{font-style:normal;font-size:12px;color:var(--muted)}
+.dpc{background:var(--surface)}
+.dpc-g button{min-height:40px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--fg);font:inherit;font-variant-numeric:tabular-nums;cursor:pointer}
+.dpc-g button.td{border-color:var(--accent)}
+.dpc-g button.on{background:var(--accent);color:var(--accent-fg);font-weight:700}
+.dpc-g button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.dpc-s{margin:10px 0 4px;font-size:14px;line-height:1.8}
+.dpc-r summary{cursor:pointer;color:var(--accent);font-weight:600;padding:6px 0}
+.dpc-r .row{gap:10px;margin:6px 0}.dpc-r .row label{flex:1;min-width:130px}
+.dpc-w{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}
+.dpc-w label{display:inline-flex;gap:4px;align-items:center;margin:0;font-size:14px;font-weight:500}
+.dpc-w input{width:auto;min-height:0}
+.dp-c{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+.dp-c .row{margin-top:8px}.dp-c select{flex:1;min-width:190px;width:auto}
 </style>
 
 <div id="app" dir="rtl" lang="ar">
@@ -3580,7 +3605,7 @@ function renderBanner(){
     var today=D.today, p=parseD(today), dim=daysInMonth(p.y,p.m), left=dim-p.d;
     if(left<=S.settings.remindDays){
       var monthEnd=today.slice(0,8)+pad(dim);
-      var ending=D.rows.filter(function(r){return (r.status.key==='soon'||r.status.key==='active')&&!r.status.pack&&r.status.end<=monthEnd;}).length;
+      var ending=D.rows.filter(function(r){return (r.status.key==='soon'||r.status.key==='active')&&!r.status.pack&&!r.status.days&&r.status.end<=monthEnd;}).length;
       var owing=D.rows.filter(function(r){return r.balance>0;}).length;
       if(ending||owing){
         items.push({t:(left===0?'اليوم آخر يوم في الشهر. ':'يتبقى '+dayWord(left)+' على نهاية الشهر. ')+
@@ -3723,8 +3748,8 @@ function renderReports(){
     /* a pack has no fixed last date: it ends on its last session (counted, or expected from the timetable) */
     var end=s.settled?s.settled.end:s.kind==='pack'?(s.left>0?(s.endEst||''):(s.lastDay||'')):(s.end||'');
     if(end.slice(0,7)!==ym) return;
-    var next=r.subs.some(function(o){ return o.id!==s.id&&o.kind!=='session'&&o.start>s.start; }), st=r.st.status||'active', k;
-    k=next?['ok','تم التجديد','renewed']:s.settled?['info','محاسبة بالحصة','stopped']:st==='withdrawn'?['mute','منسحب','stopped']:st==='paused'?['mute','موقوف','stopped']:end>=today?['info',end===today?'ينتهي اليوم':'ينتهي بعد '+dayWord(diffDays(end,today)),'open']:['warn','لم يُجدَّد','late'];
+    var next=r.subs.some(function(o){ return o.id!==s.id&&o.kind!=='session'&&!dpIs(o)&&o.start>s.start; }), st=r.st.status||'active', k;
+    k=dpIs(s)&&end<today?['mute','انتهت أيامه','days']:next&&!dpIs(s)?['ok','تم التجديد','renewed']:s.settled?['info','محاسبة بالحصة','stopped']:st==='withdrawn'?['mute','منسحب','stopped']:st==='paused'?['mute','موقوف','stopped']:end>=today?['info',end===today?'ينتهي اليوم':'ينتهي بعد '+dayWord(diffDays(end,today)),'open']:['warn','لم يُجدَّد','late'];
     ending.push({r:r,s:s,end:end,k:k});
   }); });
   ending.sort(function(a,b){return a.end<b.end?-1:a.end>b.end?1:0;});
@@ -3734,7 +3759,7 @@ function renderReports(){
   function about(s,p){
     if(!s) return ''; var h=esc(s.course);
     if(s.kind==='session') return h+(s.start!==p.date?'<div class="sub">عن حصة <bdi dir="ltr">'+fmtDate(s.start)+'</bdi></div>':'');
-    var old=s.start.slice(0,7)<ym; return h+'<div class="sub'+(old?' warn':'')+'">'+(s.kind==='pack'?'عن باقة تبدأ <bdi dir="ltr">'+fmtDate(s.start)+'</bdi>':'عن اشتراك <bdi dir="ltr">'+fmtDate(s.start)+'</bdi> إلى <bdi dir="ltr">'+fmtDate(s.end)+'</bdi>')+'</div>';
+    var old=s.start.slice(0,7)<ym; return h+'<div class="sub'+(old?' warn':'')+'">'+(dpIs(s)?'عن '+dpSpan(s):s.kind==='pack'?'عن باقة تبدأ <bdi dir="ltr">'+fmtDate(s.start)+'</bdi>':'عن اشتراك <bdi dir="ltr">'+fmtDate(s.start)+'</bdi> إلى <bdi dir="ltr">'+fmtDate(s.end)+'</bdi>')+'</div>';
   }
 
   var html='<div class="stats">'+
@@ -3751,7 +3776,7 @@ function renderReports(){
   }).join(''):'<tr><td colspan="5" class="empty">لا توجد دفعات في هذا الشهر.</td></tr>';
   html+='</tbody>'+(pays.length&&!isStaff()?'<tfoot><tr><td colspan="4">الإجمالي</td><td class="n">'+esc(mny(total))+'</td></tr></tfoot>':'')+'</table></div></div>';
 
-  html+='<div class="panel"><div class="panel-head"><h2>اشتراكات تنتهي في '+esc(label)+'</h2></div>'+(ending.length?'<p class="hint" style="margin:10px 18px">'+[['renewed','تم تجديدها'],['late','انتهت ولم تُجدَّد'],['open','لم تنتهِ بعد'],['stopped','طلاب متوقفون']].filter(function(x){ return n(x[0]); }).map(function(x){ return x[1]+': '+n(x[0]); }).join(' · ')+'</p>':'')+'<div class="tablewrap" style="border:0;border-radius:0"><table class="tbl"><thead><tr><th>الطالب</th><th>الدورة</th><th>الفترة</th><th>التجديد</th><th>المتبقي عن هذا الاشتراك</th></tr></thead><tbody>';
+  html+='<div class="panel"><div class="panel-head"><h2>اشتراكات تنتهي في '+esc(label)+'</h2></div>'+(ending.length?'<p class="hint" style="margin:10px 18px">'+[['renewed','تم تجديدها'],['late','انتهت ولم تُجدَّد'],['open','لم تنتهِ بعد'],['stopped','طلاب متوقفون'],['days','أيام محددة انتهت']].filter(function(x){ return n(x[0]); }).map(function(x){ return x[1]+': '+n(x[0]); }).join(' · ')+'</p>':'')+'<div class="tablewrap" style="border:0;border-radius:0"><table class="tbl"><thead><tr><th>الطالب</th><th>الدورة</th><th>الفترة</th><th>التجديد</th><th>المتبقي عن هذا الاشتراك</th></tr></thead><tbody>';
   html+=ending.length?ending.map(function(x){
     return '<tr><td><button class="linklike" type="button" data-act="open" data-id="'+esc(x.r.st.id)+'">'+esc(x.r.st.name)+'</button></td><td>'+esc(x.s.course)+'</td><td>من <bdi dir="ltr">'+fmtDate(x.s.start)+'</bdi><br>إلى <bdi dir="ltr">'+fmtDate(x.end)+'</bdi>'+(x.s.kind==='pack'&&x.s.left>0?' <small>(حسب الجدول)</small>':'')+'</td><td><span class="pill '+x.k[0]+'">'+esc(x.k[1])+'</span></td><td class="n">'+(x.s.remaining>0?balHtml(x.s.remaining):'<span class="t-ok">مسدّد</span>')+'</td></tr>';
   }).join(''):'<tr><td colspan="5" class="empty">لا توجد اشتراكات تنتهي في هذا الشهر.</td></tr>';
@@ -3806,7 +3831,7 @@ function subFieldsHtml(pre,o){
     '<div class="field vip-only"><label for="'+pre+'-minutes">مدة الحصة</label><select id="'+pre+'-minutes" data-f="minutes">'+[60,90,120,150,180].map(function(m){ return '<option value="'+m+'"'+((o.minutes||60)===m?' selected':'')+'>'+vipDur(m)+'</option>'; }).join('')+'</select></div>'+
     '<div class="field wide"><label for="'+pre+'-course">الدورة</label><input id="'+pre+'-course" data-f="course" list="courses-list" autocomplete="off" value="'+esc(o.course||'')+'"></div>'+
     '<div class="field wide"><label for="'+pre+'-subjects">المواد أو تفاصيل الدورة (اختياري، تظهر في الإيصال)</label><input id="'+pre+'-subjects" data-f="subjects" maxlength="100" autocomplete="off" placeholder="مثال: رياضيات + فيزياء" value="'+esc(o.subjects||'')+'"></div>'+
-    '<div class="field"><label for="'+pre+'-start" data-lbl="start">'+(ses?'تاريخ الحصة':'تاريخ البداية')+'</label><input id="'+pre+'-start" data-f="start" class="ltr dateinput" inputmode="numeric" maxlength="10" placeholder="DD/MM/YYYY" autocomplete="off" value="'+esc(fmtDate(o.start||''))+'"></div>'+
+    '<div class="field start-f"><label for="'+pre+'-start" data-lbl="start">'+(ses?'تاريخ الحصة':'تاريخ البداية')+'</label><input id="'+pre+'-start" data-f="start" class="ltr dateinput" inputmode="numeric" maxlength="10" placeholder="DD/MM/YYYY" autocomplete="off" value="'+esc(fmtDate(o.start||''))+'"></div>'+
     '<div class="field monthly-only"><label for="'+pre+'-months">المدة (بالأشهر)</label><input id="'+pre+'-months" data-f="months" type="text" inputmode="numeric" maxlength="2" class="ltr" value="'+esc(o.months||1)+'"></div>'+
     '<div class="field monthly-only"><label for="'+pre+'-end">تاريخ الانتهاء</label><input id="'+pre+'-end" data-f="end" class="ltr dateinput" inputmode="numeric" maxlength="10" placeholder="DD/MM/YYYY" autocomplete="off" value="'+esc(fmtDate(o.end||''))+'"></div>'+
     '<div class="field"><label for="'+pre+'-fee">الرسوم ('+esc(S.settings.currency)+')</label><input id="'+pre+'-fee" data-f="fee" inputmode="decimal" class="ltr" value="'+esc(o.fee||'')+'"></div>'+
@@ -3878,7 +3903,7 @@ function autoFee(box){
 async function writeSub(studentId,v){
   if(v.paid>0&&v.payDate&&!(await confirmClosedDay(v.payDate))) throw new Error('لم يُحفظ الاشتراك بسبب إقفال ذلك اليوم.');
   var ref=S.db.collection('subs').doc();
-  await ref.set(Object.assign({studentId:studentId,course:v.course,start:v.start,months:v.months,end:v.end,fee:v.fee,at:Date.now()},v.kind==='session'?{kind:'session'}:v.kind==='pack'?{kind:'pack',sessionsTotal:v.sessions,sessionsAdjust:0}:{},(v.vip?{vip:true,minutes:v.minutes||60}:{}),v.discount>0?{discount:v.discount,discountPct:v.discountPct,discountReason:v.discountReason}:{},v.subjects?{subjects:v.subjects}:{},v.teacherId?{teacherId:v.teacherId}:{}));
+  await ref.set(Object.assign({studentId:studentId,course:v.course,start:v.start,months:v.months,end:v.end,fee:v.fee,at:Date.now()},v.kind==='session'?{kind:'session'}:v.kind==='pack'?{kind:'pack',sessionsTotal:v.sessions,sessionsAdjust:0}:{},(v.vip?{vip:true,minutes:v.minutes||60}:{}),v.discount>0?{discount:v.discount,discountPct:v.discountPct,discountReason:v.discountReason}:{},v.dayList?{dayList:v.dayList}:{},v.subjects?{subjects:v.subjects}:{},v.teacherId?{teacherId:v.teacherId}:{}));
   if(v.groups&&v.groups.length){
     try{ await window.NOON_API.http('POST','/rest/v1/subscription_groups',{body:v.groups.map(function(g){ return {sub_id:ref.id,group_id:g}; }),headers:{Prefer:'return=minimal'}}); await window.NOON_API.reloadSessions(); }
     catch(e){ try{ await ref.delete(); }catch(x){} throw e; }
@@ -3965,6 +3990,7 @@ function openDetail(id,opts){
       '<button class="btn" type="button" data-act="panel" data-panel="renew">اشتراك جديد / تجديد</button>'+
       '<button class="btn" type="button" data-act="panel" data-panel="renew" data-kind="session">تسجيل حصة</button>'+
       '<button class="btn" type="button" data-act="panel" data-panel="renew" data-kind="pack">باقة حصص</button>'+
+      '<button class="btn" type="button" data-act="panel" data-panel="renew" data-kind="days">أيام محددة</button>'+
       '<button class="btn vip" type="button" data-act="panel" data-panel="renew" data-kind="session" data-vip="1">حصة VIP</button>'+
       '<button class="btn" type="button" data-act="panel" data-panel="remind">نص التذكير</button>'+
       '<button class="btn wa" type="button" data-xact="wa-free" data-id="'+esc(id)+'">واتساب ولي الأمر</button>'+
@@ -4017,7 +4043,7 @@ function renderDetail(){
   if(st.guardianPhone) contacts.push('الأب: <bdi dir="ltr">'+esc(st.guardianPhone)+'</bdi>');
   if(st.motherPhone) contacts.push('الأم: <bdi dir="ltr">'+esc(st.motherPhone)+'</bdi>');
   if(st.guardianOtherPhone) contacts.push('ولي الأمر'+(st.guardian?' ('+esc(st.guardian)+')':'')+': <bdi dir="ltr">'+esc(st.guardianOtherPhone)+'</bdi>');
-  $('#d-head').innerHTML='<h2>'+esc(st.name)+(gradeText(st)?' <small class="muted">— '+esc(gradeText(st))+'</small>':'')+'</h2><div class="sub" style="margin-top:4px">'+statusPill(r.status)+(st.status==='paused'?' <span class="pill warn">موقوف مؤقتاً</span>':st.status==='withdrawn'?' <span class="pill crit">منسحب</span>':'')+' '+esc(r.status.course||'')+(r.status.pack&&r.status.sessLeft!=null?' · المتبقي '+r.status.sessLeft+' حصة':r.status.end?' · ينتهي '+fmtDate(r.status.end):'')+'</div>'+
+  $('#d-head').innerHTML='<h2>'+esc(st.name)+(gradeText(st)?' <small class="muted">— '+esc(gradeText(st))+'</small>':'')+'</h2><div class="sub" style="margin-top:4px">'+statusPill(r.status)+(st.status==='paused'?' <span class="pill warn">موقوف مؤقتاً</span>':st.status==='withdrawn'?' <span class="pill crit">منسحب</span>':'')+' '+esc(r.status.course||'')+(r.status.pack&&r.status.sessLeft!=null?' · المتبقي '+r.status.sessLeft+' حصة':r.status.end?(r.status.key==='expired'||r.status.key==='visit'?' · انتهى ':' · ينتهي ')+fmtDate(r.status.end):'')+'</div>'+
     (contacts.length?'<div class="sub" style="margin-top:6px">'+contacts.join(' · ')+'</div>':'')+
     (st.notes?'<div class="sub" style="margin-top:4px">'+esc(st.notes)+'</div>':'')+
     '<div class="sub" style="margin-top:4px">تاريخ التسجيل: '+(st.joined?fmtDate(st.joined):'—')+'</div>';
@@ -4027,8 +4053,8 @@ function renderDetail(){
     '<div class="kv"><span class="sub">المتبقي</span><b class="'+(r.balance>0?'t-crit':'')+'">'+(r.balance>0?esc(mny(r.balance)):(r.balance<0?'زيادة '+esc(mny(-r.balance)):'مسدّد'))+'</b></div>';
 
   $('#d-subs').innerHTML=orphanHtml(r)+(r.subs.length?r.subs.map(function(s){
-    var ss=subState(s,today), sess=s.kind==='session', pill=sess?(s.vip?'<span class="pill vip">VIP · '+esc(vipDur(s.minutes))+'</span>':'<span class="pill info">حصة منفردة</span>'):s.kind==='pack'?'<span class="pill info">باقة حصص</span>':ss==='active'?'<span class="pill ok">ساري</span>':ss==='upcoming'?'<span class="pill info">لم يبدأ</span>':'<span class="pill mute">منتهي</span>';
-    return '<div class="item"><div class="i-main"><b>'+esc(s.course)+'</b><div class="sub">'+(sess?'حصة بتاريخ '+fmtDate(s.start):s.kind==='pack'?'باقة '+((s.sessionsTotal||0)+(s.sessionsAdjust||0))+' حصة · تبدأ '+fmtDate(s.start):'من '+fmtDate(s.start)+' إلى '+fmtDate(s.end)+' · '+esc(s.months||'')+' شهر')+(teacherName(s.teacherId)?' · '+esc(teacherName(s.teacherId)):'')+'</div>'+(s.kind==='pack'?packInfoHtml(s):'')+(s.kind==='session'&&sessGroupOf(s)?'<div class="sub">يحضر مع: <b>'+esc(grpName(sessGroupOf(s)))+'</b> (حصص اليوم)</div>':'')+(s.subjects?'<div class="sub">المواد: '+esc(s.subjects)+'</div>':'')+(s.discount>0?'<div class="sub t-ok">خصم '+esc(money(s.discount))+(s.discountPct?' ('+esc(s.discountPct)+'%)':'')+' — '+esc(s.discountReason||'')+(s.discountBy?' · '+esc(s.discountBy):'')+'</div>':'')+'</div>'+
+    var ss=subState(s,today), sess=s.kind==='session', pill=sess?(s.vip?'<span class="pill vip">VIP · '+esc(vipDur(s.minutes))+'</span>':'<span class="pill info">حصة منفردة</span>'):s.kind==='pack'?'<span class="pill info">باقة حصص</span>':dpIs(s)?'<span class="pill info">أيام محددة</span>':ss==='active'?'<span class="pill ok">ساري</span>':ss==='upcoming'?'<span class="pill info">لم يبدأ</span>':'<span class="pill mute">منتهي</span>';
+    return '<div class="item"><div class="i-main"><b>'+esc(s.course)+'</b><div class="sub">'+(sess?'حصة بتاريخ '+fmtDate(s.start):s.kind==='pack'?'باقة '+((s.sessionsTotal||0)+(s.sessionsAdjust||0))+' حصة · تبدأ '+fmtDate(s.start):dpIs(s)?'أيام محددة: '+esc(dpSpan(s)):'من '+fmtDate(s.start)+' إلى '+fmtDate(s.end)+' · '+esc(s.months||'')+' شهر')+(teacherName(s.teacherId)?' · '+esc(teacherName(s.teacherId)):'')+'</div>'+(s.kind==='pack'?packInfoHtml(s):dpIs(s)?'<div class="sub">'+dpInfo(s)+'</div>':'')+(s.kind==='session'&&sessGroupOf(s)?'<div class="sub">يحضر مع: <b>'+esc(grpName(sessGroupOf(s)))+'</b> (حصص اليوم)</div>':'')+(s.subjects?'<div class="sub">المواد: '+esc(s.subjects)+'</div>':'')+(s.discount>0?'<div class="sub t-ok">خصم '+esc(money(s.discount))+(s.discountPct?' ('+esc(s.discountPct)+'%)':'')+' — '+esc(s.discountReason||'')+(s.discountBy?' · '+esc(s.discountBy):'')+'</div>':'')+'</div>'+
       '<div class="i-nums"><span>الرسوم '+esc(money(s.fee))+'</span><span>المدفوع '+esc(money(s.paid))+'</span><span class="'+(s.remaining>0?'t-crit':'')+'">المتبقي '+esc(money(s.remaining))+'</span></div>'+
       '<div class="i-act">'+pill+'<button class="btn sm" type="button" data-act="receipt" data-sub="'+esc(s.id)+'">إيصال</button>'+(s.remaining>0?'<button class="btn sm" type="button" data-act="panel" data-panel="pay" data-sub="'+esc(s.id)+'">دفعة</button>':'')+
       (isOwner()?'<button class="btn sm" type="button" data-xact="sub-edit" data-id="'+esc(s.id)+'">تعديل</button>':'')+(window.CLOUD&&window.CLOUD.role?'<button class="btn sm" type="button" data-xact="sub-refund" data-id="'+esc(s.id)+'">استرجاع</button>':'')+'<button class="btn sm danger" type="button" data-act="del-sub" data-id="'+esc(s.id)+'">حذف</button></div></div>';
@@ -4064,7 +4090,7 @@ function showPanel(name,subId,kind){
     $('#pay-amt').focus();
   }else if(name==='renew'){
     var today=D.today, ses=(kind==='session'), pk=(kind==='pack');
-    var monthly=r.subs.filter(function(s){return s.kind!=='session'&&s.kind!=='pack';});
+    var monthly=r.subs.filter(function(s){return s.kind!=='session'&&s.kind!=='pack'&&!dpIs(s);});
     var last=monthly[0];
     var lastEnd=monthly.reduce(function(m,s){return s.end>m?s.end:m;},'');
     var start=ses?today:(lastEnd&&(lastEnd>=today||(!pk&&lastEnd>=addDays(today,-31)))?addDays(lastEnd,1):today);
@@ -4436,7 +4462,7 @@ var WD=['أ','ن','ث','ر','خ','ج','س'];
 function dowOf(iso){ return new Date(toUTC(iso)).getUTCDay(); }
 function markOf(date,sid){ var m=S.att[date]; var v=m?m[sid]:''; return (v==='p'||v==='a')?v:''; }
 function coveredOn(r,date){
-  return r.subs.some(function(s){ return s.kind==='session'?(s.start===date&&!sessGroupOf(s)):s.kind==='pack'?false:(s.start<=date&&date<=s.end); });
+  return r.subs.some(function(s){ return s.kind==='session'?(s.start===date&&!sessGroupOf(s)):s.kind==='pack'?false:dpOn(s,date); });
 }
 function expectedRows(date){
   return D.rows.filter(function(r){ return coveredOn(r,date)||markOf(date,r.st.id); });
@@ -4504,6 +4530,7 @@ function renderAttDay(){
   $('#att-list').innerHTML=rows.map(function(r){
     var sid=r.st.id, m=markOf(d,sid), cov=coveredOn(r,d), st=statusOf(r.subs,d,S.settings.remindDays), pill;
     if(cov) pill=statusPill(st);
+    else if(r.subs.some(function(x){ return dpIs(x)&&addDays(x.start,-30)<=d&&d<=addDays(x.end,60); })) pill='<span class="pill info">أيام محددة: هذا ليس من أيامه</span>';
     else if(r.subs.some(function(x){ return x.kind==='pack'&&x.start<=d&&(x.left||0)>0; })) pill='<span class="pill info">باقة: حضوره هنا يُسجَّل في حصصه</span>';
     else pill='<span class="pill crit">'+(st.key==='expired'?'اشتراكه منتهٍ':st.key==='upcoming'?'لم يبدأ اشتراكه':'لا يوجد اشتراك ساري')+'</span>';
     var dis=future?' disabled':'';
@@ -4628,7 +4655,7 @@ function receiptModel(){
   var r=D.byId[S.rc.sid]; if(!r) return null;
   var s=r.subs.filter(function(x){ return x.id===S.rc.sub; })[0]; if(!s) return null;
   var pays=r.pays.filter(function(p){ return p.subId===s.id; }).slice().sort(function(a,b){ return a.date<b.date?-1:(a.date>b.date?1:((a.at||0)-(b.at||0))); });
-  return {no:receiptNo(s),center:S.settings.centerName,cur:S.settings.currency,name:r.st.name,course:s.course||'',session:s.kind==='session',vip:s.vip?vipDur(s.minutes):'',start:s.start,end:s.end,months:s.months,fee:s.fee,paid:s.paid,remaining:s.remaining,pays:pays,today:todayStr(),addr:S.settings.address||'',phone:S.settings.phone||'',rnote:S.settings.receiptNote||'',photo:(RC.ph&&RC.ph.sid===r.st.id)?RC.ph.img:null,settled:s.settled||null,days:s.settled?stDays(s.settled):s.kind==='pack'?rcDays(s.id):[],pack:s.kind==='pack'&&!s.settled?{total:(Number(s.sessionsTotal)||0)+(Number(s.sessionsAdjust)||0),left:s.left,endEst:s.endEst||'',ended:(!s.autoOff&&!(s.left>0))?(s.lastDay||''):''}:null,soft:s.kind==='session'||s.settled?'':'عند تعذّر الحضور يُرجى إبلاغنا مسبقاً، فالحصص تُحتسب في مواعيدها. مع أطيب التمنيات بالتوفيق.',subjects:s.subjects||'',discount:Number(s.discount)||0,discountPct:s.discountPct||0,discountReason:s.discountReason||'',discountBy:s.discountBy||''};
+  return {no:receiptNo(s),center:S.settings.centerName,cur:S.settings.currency,name:r.st.name,course:s.course||'',session:s.kind==='session',vip:s.vip?vipDur(s.minutes):'',start:s.start,end:s.end,months:s.months,fee:s.fee,paid:s.paid,remaining:s.remaining,pays:pays,today:todayStr(),addr:S.settings.address||'',phone:S.settings.phone||'',rnote:S.settings.receiptNote||'',photo:(RC.ph&&RC.ph.sid===r.st.id)?RC.ph.img:null,settled:s.settled||null,dp:dpIs(s)?dpSpan(s):'',days:dpIs(s)?dpLines(s):s.settled?stDays(s.settled):s.kind==='pack'?rcDays(s.id):[],pack:s.kind==='pack'&&!s.settled?{total:(Number(s.sessionsTotal)||0)+(Number(s.sessionsAdjust)||0),left:s.left,endEst:s.endEst||'',ended:(!s.autoOff&&!(s.left>0))?(s.lastDay||''):''}:null,soft:s.kind==='session'||s.settled||dpIs(s)?'':'عند تعذّر الحضور يُرجى إبلاغنا مسبقاً، فالحصص تُحتسب في مواعيدها. مع أطيب التمنيات بالتوفيق.',subjects:s.subjects||'',discount:Number(s.discount)||0,discountPct:s.discountPct||0,discountReason:s.discountReason||'',discountBy:s.discountBy||''};
 }
 function drawReceipt(m){
   var W=RC.W, SC=RC.SC, rows=Math.max(m.pays.length,1), daysH=(m.days&&m.days.length)?84+m.days.length*46:0, H=706+rows*58+(m.discount>0?396:350)+(m.subjects?130:0)+daysH+((m.addr||m.phone||m.rnote)?80:0), dy=(m.subjects?130:0)+daysH;
@@ -4653,13 +4680,14 @@ function drawReceipt(m){
   if(m.photo){ var PS=112, px=M, py=219; c.save(); rr(px,py,PS,PS,16); c.clip(); var iw=m.photo.naturalWidth||m.photo.width, ih=m.photo.naturalHeight||m.photo.height, sq=Math.min(iw,ih); c.drawImage(m.photo,(iw-sq)/2,(ih-sq)/2,sq,sq,px,py,PS,PS); c.restore(); c.strokeStyle=GD; c.lineWidth=3; rr(px,py,PS,PS,16); c.stroke(); }
   cell(R,262,W-2*M-(m.photo?140:0),'الطالب',m.name,true); hl(345);
   cell(xr1,385,colW,'الدورة',m.course||'—');
-  cell(xr2,385,colW,'نوع الاشتراك',m.settled?'محاسبة بالحصة':m.session?(m.vip?'حصة VIP · '+m.vip:'حصة منفردة'):m.pack?'باقة '+m.pack.total+' حصة':'اشتراك شهري ('+(m.months||1)+' شهر)');
+  cell(xr2,385,colW,'نوع الاشتراك',m.dp?'أيام محددة':m.settled?'محاسبة بالحصة':m.session?(m.vip?'حصة VIP · '+m.vip:'حصة منفردة'):m.pack?'باقة '+m.pack.total+' حصة':'اشتراك شهري ('+(m.months||1)+' شهر)');
   if(m.session){ cell(xr1,495,colW,'تاريخ الحصة',fmtDate(m.start)); }
+  else if(m.dp){ cell(R,495,W-2*M,'الأيام',m.dp); }
   else if(m.settled){ var c3=(W-2*M-60)/3; cell(R,495,c3,'تاريخ البدء',fmtDate(m.start)); cell(R-c3-30,495,c3,'تاريخ الإنهاء',fmtDate(m.end)); cell(R-2*(c3+30),495,c3,'الحساب',stN(m.settled.count)+' × '+money(Number(m.settled.price))+' '+m.cur); }
   else if(m.pack){ var pe=m.pack.endEst||m.pack.ended, cw=pe?(W-2*M-60)/3:colW; cell(R,495,cw,'تاريخ البدء',fmtDate(m.start)); if(pe) cell(R-cw-30,495,cw,m.pack.endEst?'تنتهي حسب الجدول':'انتهت في',fmtDate(pe)); cell(pe?R-2*(cw+30):xr2,495,cw,'الحصص المتبقية',m.pack.left+' من '+m.pack.total); }
   else { cell(xr1,495,colW,'تاريخ البدء',fmtDate(m.start)); cell(xr2,495,colW,'تاريخ الانتهاء',fmtDate(m.end)); }
   if(m.subjects) cell(R,605,W-2*M,'المواد',m.subjects);
-  if(daysH){ var dy0=605+(m.subjects?130:0); T(m.settled?'الحصص المحتسبة':'أيام الحضور',R,dy0,24,500,MU); m.days.forEach(function(L,i){ T(L,R,dy0+44+i*46,fit(L,W-2*M-10,30,700),700,INK); }); }
+  if(daysH){ var dy0=605+(m.subjects?130:0); T(m.dp?'التفاصيل':m.settled?'الحصص المحتسبة':'أيام الحضور',R,dy0,24,500,MU); m.days.forEach(function(L,i){ T(L,R,dy0+44+i*46,fit(L,W-2*M-10,30,700),700,INK); }); }
   c.save(); c.translate(0,dy);
   // payments table
   T('الدفعات',R,625,30,700,INK);
@@ -5465,7 +5493,7 @@ function packAlloc(sid,subs){
 function packBlocked(r,gid,day){
   var c=r.subs.filter(function(s){ return s.kind==='pack'&&s.start<=day&&s.groups&&s.groups[gid]; });
   if(!c.length||c.some(function(s){ return (s.left||0)>0||(s.marks||[]).some(function(m){ return m.day===day&&m.group_id===gid; }); })) return false;
-  if(r.subs.some(function(s){ return (s.kind==='session'&&s.start===day&&(!sessGroupOf(s)||sessGroupOf(s)===gid))||(s.kind!=='session'&&s.kind!=='pack'&&s.start<=day&&day<=s.end); })) return false;
+  if(r.subs.some(function(s){ return (s.kind==='session'&&s.start===day&&(!sessGroupOf(s)||sessGroupOf(s)===gid))||(s.kind!=='session'&&s.kind!=='pack'&&dpOn(s,day)); })) return false;
   return !(window.NOON_SM||[]).some(function(m){ return m.day===day&&m.group_id===gid&&m.student_id===r.st.id; });
 }
 function packStatus(packs,today){
@@ -5784,12 +5812,13 @@ function teacherOptions(sel){
 function findSub(id){ var s=null; D.rows.forEach(function(r){ r.subs.forEach(function(x){ if(x.id===id) s=x; }); }); return s; }
 function openSubEdit(id){
   var s=findSub(id); if(!s) return;
-  var kind=s.kind==='session'?'session':s.kind==='pack'?'pack':'month';
+  var kind=s.kind==='session'?'session':s.kind==='pack'?'pack':dpIs(s)?'days':'month';
   var o=xModal('تعديل الاشتراك',
     '<form id="f-subedit" novalidate><div class="fgrid">'+
     '<div class="field wide"><label>الدورة</label><input id="se-course" maxlength="120" value="'+esc(s.course||'')+'"></div>'+
     '<div class="field wide"><label>المواد / التفاصيل</label><input id="se-subjects" maxlength="100" value="'+esc(s.subjects||'')+'"></div>'+
-    '<div class="field"><label>'+(kind==='session'?'تاريخ الحصة':'تاريخ البداية')+'</label><input id="se-start" class="ltr dateinput" inputmode="numeric" maxlength="10" placeholder="DD/MM/YYYY" autocomplete="off" value="'+esc(fmtDate(s.start))+'"></div>'+
+    (kind==='days'?'<div class="field wide"><label>الأيام المتفق عليها</label>'+dpCalHtml(s.dayList)+'</div>':'')+
+    '<div class="field"'+(kind==='days'?' hidden':'')+'><label>'+(kind==='session'?'تاريخ الحصة':'تاريخ البداية')+'</label><input id="se-start" class="ltr dateinput" inputmode="numeric" maxlength="10" placeholder="DD/MM/YYYY" autocomplete="off" value="'+esc(fmtDate(s.start))+'"></div>'+
     (kind==='month'?'<div class="field"><label>تاريخ الانتهاء</label><input id="se-end" class="ltr dateinput" inputmode="numeric" maxlength="10" placeholder="DD/MM/YYYY" autocomplete="off" value="'+esc(fmtDate(s.end))+'"></div><div class="field"><label>المدة (أشهر)</label><input id="se-months" class="ltr" inputmode="numeric" maxlength="2" value="'+esc(s.months||1)+'"></div>':'')+
     (kind==='pack'?'<div class="field"><label>عدد حصص الباقة</label><input id="se-sessions" class="ltr" inputmode="numeric" maxlength="3" value="'+esc(s.sessionsTotal||'')+'"></div>':'')+
     '<div class="field"><label>الرسوم المطلوبة (بعد الخصم)</label><input id="se-fee" class="ltr" inputmode="decimal" value="'+esc(s.fee)+'"></div>'+
@@ -5797,7 +5826,7 @@ function openSubEdit(id){
     '</div>'+(s.discount>0?'<p class="hint">على هذا الاشتراك خصم مسجَّل ('+esc(money(s.discount))+') يبقى كما هو؛ عدّل «الرسوم المطلوبة» إن أردت تغيير المبلغ النهائي.</p>':'')+
     '<p class="hint">المدفوع حتى الآن: '+esc(money(s.paid))+'. لتعديل تاريخ دفعة أو مبلغها استخدم زر «تعديل» أمامها في قائمة الدفعات.</p>'+
     '<div class="err" id="se-err" role="alert"></div><div class="row"><button class="btn primary" type="submit">حفظ</button><button class="btn" type="button" data-xact="close">إلغاء</button></div></form>');
-  o.__sub=s; o.__kind=kind;
+  o.__sub=s; o.__kind=kind; dpPaint(o.querySelector('.dpc'));
 }
 async function submitSubEdit(form){
   var o=document.getElementById('x-modal'), s=o&&o.__sub, kind=o&&o.__kind, err=document.getElementById('se-err'), btn=form.querySelector('button[type=submit]'); if(!s) return;
@@ -5808,6 +5837,7 @@ async function submitSubEdit(form){
   if(fee<s.paid){ err.textContent='الرسوم ('+money(fee)+') أقل من المدفوع ('+money(s.paid)+'). عدّل الدفعات أولاً.'; return; }
   var upd={course:course,subjects:document.getElementById('se-subjects').value.trim(),start:start,fee:fee,teacherId:document.getElementById('se-teacher').value||null};
   if(kind==='session') upd.end=start;
+  if(kind==='days'){ var dl=dpSel(form.querySelector('.dpc')); if(!dl.length){ err.textContent='اختر يوماً واحداً على الأقل.'; return; } upd.dayList=dl; upd.start=dl[0]; upd.end=dl[dl.length-1]; }
   if(kind==='month'){
     var end=parseDIn(document.getElementById('se-end').value.trim()), mo=parseInt(latinDigits(document.getElementById('se-months').value),10);
     if(!isDate(end)||end<start){ err.textContent='تاريخ الانتهاء غير صحيح أو قبل البداية.'; return; }
@@ -6123,7 +6153,11 @@ function ahBuild(r){
       var gen=days.filter(function(d){ return d>=s.start&&d<=till&&!has[d]; }); gen.forEach(function(d){ used[d]=1; });
       out.push({k:s.id,t:s.course||'باقة حصص',from:s.start,to:live?s.endEst:till,unit:'حصة',live:live,items:ahSort(l),left:live?s.left:null,gen:gen.map(function(d){ return ahItem(by[d]); })}); return;
     }
-    var it=days.filter(function(d){ return d>=s.start&&d<=s.end; }); it.forEach(function(d){ used[d]=1; });
+    if(dpIs(s)){
+      s.dayList.forEach(function(d){ used[d]=1; }); days.forEach(function(d){ if(by[d].m!=='p'&&d>=addDays(s.start,-60)&&d<=addDays(s.end,60)) used[d]=1; });   /* a missed day that was swapped belongs to this plan */
+      out.push({k:s.id,t:s.course||'أيام محددة',from:s.start,to:s.end,unit:'يوم',live:s.start<=today&&today<=s.end,up:s.start>today,items:s.dayList.filter(function(d){ return d<=today; }).map(function(d){ return by[d]?ahItem(by[d]):{d:d,m:'u',t:''}; })}); return;
+    }
+    var it=days.filter(function(d){ return d>=s.start&&d<=s.end&&!r.subs.some(function(x){ return dpIs(x)&&dpOn(x,d)&&x.start>=s.start&&x.end<=s.end; }); }); it.forEach(function(d){ used[d]=1; });
     out.push({k:s.id,t:s.course||'اشتراك',from:s.start,to:s.end,unit:'يوم',live:s.start<=today&&today<=s.end,up:s.start>today,items:it.map(function(d){ return ahItem(by[d]); })});
   });
   if(one.length){ var od={}; one.forEach(function(s){ od[s.start]=s.course||'حصة منفردة'; });
@@ -6628,7 +6662,7 @@ var THTPL={
 };
 window.thTplRemind=function(r){
   var st=S.settings, s=r.status;
-  var state=s.key==='soon'?(s.left===0?'ينتهي اليوم ('+fmtDate(s.end)+')':'ينتهي بتاريخ '+fmtDate(s.end)):s.key==='expired'?'انتهى بتاريخ '+fmtDate(s.end):(s.end?'ساري حتى '+fmtDate(s.end):'');
+  var state=s.key==='soon'?(s.left===0?'ينتهي اليوم ('+fmtDate(s.end)+')':'ينتهي بتاريخ '+fmtDate(s.end)):s.key==='expired'||s.key==='visit'&&s.end?'انتهى بتاريخ '+fmtDate(s.end):(s.end?'ساري حتى '+fmtDate(s.end):'');
   return thFill(st.waRemind,{'المركز':st.centerName,'الطالب':r.st.name,'ولي_الأمر':r.st.guardian||'','الدورة':s.course||'','الحالة':state,'تاريخ_الانتهاء':s.end?fmtDate(s.end):'',
     'المتبقي':r.balance>0?mny(r.balance):'0','سطر_المتبقي':r.balance>0?'المبلغ المتبقي: '+mny(r.balance)+'.':''});
 };
@@ -6966,7 +7000,7 @@ function siblingsOf(r){ var ks=famKeys(r.st); if(!ks.length) return []; return D
 function famText(rows){
   var st=S.settings, tot=0, L=['السلام عليكم ورحمة الله وبركاته،','نفيدكم من إدارة '+st.centerName+' بخصوص أبنائكم في المركز:'];
   rows.forEach(function(r){ var s=r.status, parts=[r.st.name+': '+(s.course||'بدون اشتراك')];
-    if(s.end) parts.push((s.key==='expired'?'انتهى ':'ينتهي ')+fmtDate(s.end)); else if(s.label) parts.push(s.label);
+    if(s.end) parts.push((s.key==='expired'||s.key==='visit'?'انتهى ':'ينتهي ')+fmtDate(s.end)); else if(s.label) parts.push(s.label);
     parts.push(r.balance>0?'المتبقي '+mny(r.balance):'مسدّد'); tot+=Math.max(0,r.balance); L.push('• '+parts.join(' — ')); });
   if(tot>0) L.push('إجمالي المتبقي: '+mny(r3(tot))+'.');
   L.push('شكراً لتعاونكم.'); return L.join('\n');
@@ -7466,7 +7500,7 @@ document.addEventListener('noon-inq-new',function(ev){ try{ var k=(ev.detail&&ev
   coveredOn=function(r,date){ if(_cv0.apply(this,arguments)) return true; return date<=todayStr()&&!!packDueSet(date)[r.st.id]; };
   /* a monthly («حقيبة») student of the group's grade: not in the roster and never charged — he only shows in the group sheet once marked, for the record */
   function monthlyOf(r,g,date){
-    return (r.st.status||'active')==='active'&&r.st.grade&&Number(r.st.grade)===Number(g.grade)&&r.subs.some(function(x){ return x.kind!=='pack'&&x.kind!=='session'&&x.start<=date&&date<=x.end; });
+    return (r.st.status||'active')==='active'&&r.st.grade&&Number(r.st.grade)===Number(g.grade)&&r.subs.some(function(x){ return x.kind!=='pack'&&x.kind!=='session'&&!dpIs(x)&&x.start<=date&&date<=x.end; });
   }
   async function linkGroupMarks(date,obj,before){
     if(!date||date>todayStr()||!window.NOON_API||!allLoaded()) return;
@@ -7496,7 +7530,7 @@ document.addEventListener('noon-inq-new',function(ev){ try{ var k=(ev.detail&&ev
   var _rt5=renderToday; renderToday=function(){ _rt5.apply(this,arguments); try{
     document.querySelectorAll('#td-page .td-r').forEach(function(row){
       var b=row.querySelector('.linklike[data-id]'), pl=row.querySelector('.td-n .pill.mute'); if(!b||!pl||!/بلا باقة/.test(pl.textContent)) return;
-      var r=D.byId[b.dataset.id]; if(r&&r.subs.some(function(x){ return x.kind!=='pack'&&x.kind!=='session'&&x.start<=TD.day&&TD.day<=x.end; })){ pl.className='pill info'; pl.textContent='حقيبة شهرية · للسجل فقط'; }
+      var r=D.byId[b.dataset.id]; if(r&&r.subs.some(function(x){ return x.kind!=='pack'&&x.kind!=='session'&&!dpIs(x)&&x.start<=TD.day&&TD.day<=x.end; })){ pl.className='pill info'; pl.textContent='حقيبة شهرية · للسجل فقط'; }
     });
   }catch(e){ if(window.console) console.error(e); } };
 })();
@@ -7604,7 +7638,7 @@ function famModel(sid,day){
   var r=D.byId[sid]; if(!r) return null; var all=fpFamily(r), d=day||famLastDay(all); if(!d) return null; var st=S.settings||{}, how={}, rows=[], rem=0, plan=false;
   all.forEach(function(x){ var ps=x.pays.filter(function(p){ return p.date===d; }), deb=r3(fpOwing(x).reduce(function(t,s){ return t+Number(s.remaining); },0)); rem=r3(rem+deb); if(!ps.length&&!deb) return;
     ps.forEach(function(p){ how[p.method==='transfer'?'حوالة':'نقدي']=1; }); var cs={}; ps.forEach(function(p){ var s=x.subs.filter(function(q){ return q.id===p.subId; })[0]; if(s) cs[(s.course||'اشتراك')+' من '+fmtDate(s.start)]=1; });
-    var lab=function(q){ return (q.course||'اشتراك')+(q.kind==='session'?' ':' من ')+fmtDate(q.start); }; [].concat(ps.map(function(p){ return x.subs.filter(function(z){ return z.id===p.subId; })[0]; }),fpOwing(x)).forEach(function(q){ if(q&&q.kind!=='session'&&!q.settled) plan=true; }); rows.push({items:ps.map(function(p){ var q=x.subs.filter(function(z){ return z.id===p.subId; })[0]||{start:p.date}; return {l:lab(q),a:Number(p.amount)}; }),dues:fpOwing(x).map(function(q){ return {l:lab(q),a:Number(q.remaining)}; }),name:x.st.name,sub:Object.keys(cs).join(' · ')||(x.status.course||''),paid:r3(ps.reduce(function(t,p){ return t+Number(p.amount); },0)),rem:deb}); });
+    var lab=function(q){ return (q.course||'اشتراك')+(q.kind==='session'?' ':' من ')+fmtDate(q.start); }; [].concat(ps.map(function(p){ return x.subs.filter(function(z){ return z.id===p.subId; })[0]; }),fpOwing(x)).forEach(function(q){ if(q&&q.kind!=='session'&&!q.settled&&!dpIs(q)) plan=true; }); rows.push({items:ps.map(function(p){ var q=x.subs.filter(function(z){ return z.id===p.subId; })[0]||{start:p.date}; return {l:lab(q),a:Number(p.amount)}; }),dues:fpOwing(x).map(function(q){ return {l:lab(q),a:Number(q.remaining)}; }),name:x.st.name,sub:Object.keys(cs).join(' · ')||(x.status.course||''),paid:r3(ps.reduce(function(t,p){ return t+Number(p.amount); },0)),rem:deb}); });
   return {no:'F-'+d.replace(/-/g,'')+'-'+String(all.map(function(x){return x.st.id;}).sort()[0]).slice(-4).toUpperCase(),center:st.centerName,cur:st.currency,today:todayStr(),day:d,how:Object.keys(how).join(' + '),rows:rows,paid:r3(rows.reduce(function(t,x){ return t+x.paid; },0)),rem:rem,soft:plan?'عند تعذّر الحضور يُرجى إبلاغنا مسبقاً، فالحصص تُحتسب في مواعيدها. مع أطيب التمنيات بالتوفيق.':'',days:famDays(all),multi:rows.filter(function(x){ return x.items.length; }).length>1,addr:st.address||'',phone:st.phone||'',rnote:st.receiptNote||''};
 }
 var FAMR=null;
@@ -7618,6 +7652,180 @@ async function famDraw(sid,m){
 }
 document.addEventListener('click',function(e){ var b=e.target.closest?e.target.closest('[data-xact="fp-open"],[data-xact="fp-rc"],[data-xact="fr-wa"]'):null; if(!b) return;
   if(b.dataset.xact==='fp-open') fpOpen(); else if(b.dataset.xact==='fp-rc') famReceipt(S.detailId); else if(FAMR) shareReceiptImage(FAMR.cv,FAMR.m.no,D.byId[FAMR.sid],b); });
+
+/* ===== «أيام محددة»: a few agreed days for one price. Counted by day, never by subject or time ===== */
+function dpIs(s){ return !!(s&&s.dayList&&s.dayList.length); }
+function dpOn(s,d){ return dpIs(s)?s.dayList.indexOf(d)>=0:(s.start<=d&&d<=s.end); }
+function dpN(n){ return n===1?'يوم واحد':n===2?'يومان':n>=3&&n<=10?n+' أيام':n+' يوماً'; }
+function dpD(d){ return fmtDate(d).slice(0,5); }
+function dpDs(l){ return l.map(function(d){ return '<bdi dir="ltr">'+dpD(d)+'</bdi>'; }).join('، '); }
+function dpDay(sid,d){ var m=markOf(d,sid), g=(window.NOON_SM||[]).filter(function(x){ return x.day===d&&x.student_id===sid; }).map(function(x){ return x.mark; }); return m==='p'||g.indexOf('p')>=0?'p':m||g.length?'a':''; }
+function dpState(s){ var t=todayStr(), o={n:s.dayList.length,p:[],a:[],u:[],f:[]}; s.dayList.forEach(function(d){ o[dpDay(s.studentId,d)||(d<t?'u':'f')].push(d); }); return o; }
+function dpSpan(s){ return dpN(s.dayList.length)+' ('+(s.dayList.length>1?dpD(s.start)+' إلى ':'')+dpD(s.end)+')'; }
+function dpInfo(s){ var z=dpState(s); return 'حضر <b>'+z.p.length+'</b> من '+z.n+(z.a.length?' · غاب: '+dpDs(z.a):'')+(z.u.length?' · لم تُسجَّل: '+dpDs(z.u):'')+(z.f.length?' · الباقي: '+dpDs(z.f):''); }
+/* receipt lines: plain text */
+function dpLines(s){ var z=dpState(s), d=s.dayList.map(dpD), out=[], i; if(z.p.length||z.a.length) out.push('حضر '+z.p.length+' من '+z.n+(z.a.length?' ، وغاب '+z.a.map(dpD).join(' و'):'')); for(i=0;i<d.length;i+=6) out.push(d.slice(i,i+6).join(' ، ')); return out; }
+
+/* status: a days plan never asks for a renewal; an ordinary subscription keeps the first word */
+function dpStatus(l,today){
+  var on=l.filter(function(s){ return s.start<=today&&today<=s.end; }), up=l.filter(function(s){ return s.start>today; }), s;
+  if(on.length){ s=on.reduce(function(a,b){ return b.end>a.end?b:a; }); return {key:'active',label:'أيام محددة',left:diffDays(s.end,today),end:s.end,course:s.course,days:true,dleft:s.dayList.filter(function(d){ return d>=today; }).length}; }
+  if(up.length){ s=up.reduce(function(a,b){ return b.start<a.start?b:a; }); return {key:'upcoming',label:'لم يبدأ',end:s.end,start:s.start,daysToStart:diffDays(s.start,today),course:s.course,days:true}; }
+  s=l.reduce(function(a,b){ return b.end>a.end?b:a; }); return {key:'visit',label:'أيام محددة',end:s.end,visitDate:s.end,course:s.course,days:true};
+}
+(function(){
+  var _so=statusOf; statusOf=function(all,today,remind){
+    var l=all.filter(dpIs); if(!l.length) return _so.apply(this,arguments);
+    var rest=all.filter(function(s){ return !dpIs(s); }), d=dpStatus(l,today); if(!rest.some(function(s){ return s.kind!=='session'; })) return d;
+    var b=_so.call(this,rest,today,remind); if(b.key==='active'||b.key==='soon') return b;
+    if(d.key==='active'||b.key==='none'||b.key==='visit') return d; if(b.key==='upcoming') return b;
+    return d.key==='upcoming'||(b.end||'')<d.end?d:b;
+  };
+  var _ss=statusSub; statusSub=function(s){ return !s.days||s.key==='upcoming'?_ss.apply(this,arguments):s.key==='visit'?'انتهت أيامه':'باقي '+dpN(s.dleft); };
+})();
+
+/* ---------- the small calendar ---------- */
+var DPM=['السبت','الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة'];
+function dpCalHtml(list,ym){
+  var l=(list||[]).slice().sort(), skip=[0,1,2,3,4,5,6].map(function(i){ var o=(S.settings&&S.settings.offDays)||[]; return o.length?o.indexOf(i)>=0:i===5; });
+  return '<div class="dpc" data-l="'+l.join(',')+'" data-ym="'+(ym||(l[0]||todayStr()).slice(0,7))+'"><div class="dpc-b"></div>'+
+    '<details class="dpc-r"><summary>إضافة فترة كاملة (من… إلى…)</summary><div class="row"><label class="sub">من <input data-dp="from" class="ltr dateinput" inputmode="numeric" maxlength="10" placeholder="DD/MM/YYYY" autocomplete="off"></label><label class="sub">إلى <input data-dp="to" class="ltr dateinput" inputmode="numeric" maxlength="10" placeholder="DD/MM/YYYY" autocomplete="off"></label></div>'+
+    '<div class="dpc-w"><span class="sub">بدون يوم:</span>'+DAYORD.map(function(i){ return '<label><input type="checkbox" data-dpw="'+i+'"'+(skip[i]?' checked':'')+'><span>'+DAYN[i]+'</span></label>'; }).join('')+'</div>'+
+    '<button class="btn sm" type="button" data-dpa="range">إضافة هذه الفترة</button><div class="err dpc-e" role="alert"></div></details></div>';
+}
+function dpSel(c){ return c&&c.dataset.l?c.dataset.l.split(','):[]; }
+function dpPaint(c){
+  if(!c) return; var l=dpSel(c), y=+c.dataset.ym.slice(0,4), m=+c.dataset.ym.slice(5,7), n=daysInMonth(y,m), t=todayStr(), pre=DAYORD.indexOf(wdOf(c.dataset.ym+'-01')), h='', i, d;
+  for(i=0;i<pre;i++) h+='<span></span>';
+  for(i=1;i<=n;i++){ d=c.dataset.ym+'-'+pad(i); h+='<button type="button" data-dpd="'+d+'" class="'+(l.indexOf(d)>=0?'on':'')+(d===t?' td':'')+'" aria-pressed="'+(l.indexOf(d)>=0)+'" aria-label="'+DAYN[wdOf(d)]+' '+fmtDate(d)+'">'+i+'</button>'; }
+  c.querySelector('.dpc-b').innerHTML='<div class="dpc-h"><button class="btn sm" type="button" data-dpa="prev" aria-label="الشهر السابق">‹</button><b>'+MONTHS[m-1]+' '+y+'</b><button class="btn sm" type="button" data-dpa="next" aria-label="الشهر التالي">›</button></div>'+
+    '<div class="dpc-g">'+DAYORD.map(function(x){ return '<i>'+WD[x]+'</i>'; }).join('')+h+'</div><div class="dpc-s" role="status">'+(l.length?'<b>'+dpN(l.length)+':</b> '+dpDs(l)+' <button class="linkbtn" type="button" data-dpa="clear">مسح</button>':'اضغط على الأيام المتفق عليها.')+'</div>';
+}
+function dpSet(c,l){ var o={}; l.forEach(function(d){ o[d]=1; }); c.dataset.l=Object.keys(o).sort().join(','); dpPaint(c); }
+document.addEventListener('click',function(e){
+  var b=e.target.closest?e.target.closest('.dpc [data-dpd],.dpc [data-dpa]'):null; if(!b) return; var c=b.closest('.dpc'), l=dpSel(c), a=b.dataset.dpa;
+  if(b.dataset.dpd){ var d=b.dataset.dpd; if(l.indexOf(d)>=0) dpSet(c,l.filter(function(x){ return x!==d; })); else if(l.length>=60) toast('الحد الأعلى 60 يوماً'); else dpSet(c,l.concat([d])); var f=c.querySelector('[data-dpd="'+d+'"]'); if(f) f.focus({preventScroll:true}); return; }
+  if(a==='clear'){ dpSet(c,[]); return; }
+  if(a==='prev'||a==='next'){ var y=+c.dataset.ym.slice(0,4), m=+c.dataset.ym.slice(5,7)+(a==='next'?1:-1); if(m<1){ m=12; y--; } if(m>12){ m=1; y++; } c.dataset.ym=y+'-'+pad(m); dpPaint(c); return; }
+  var er=c.querySelector('.dpc-e'), fr=parseDIn(c.querySelector('[data-dp="from"]').value.trim()), to=parseDIn(c.querySelector('[data-dp="to"]').value.trim()), sk={}, add=[]; er.textContent='';
+  if(!isDate(fr)||!isDate(to)){ er.textContent='اكتب التاريخين هكذا: 05/11/2026'; return; } if(to<fr){ er.textContent='تاريخ النهاية قبل البداية.'; return; } if(diffDays(to,fr)>120){ er.textContent='الفترة طويلة جداً.'; return; }
+  c.querySelectorAll('[data-dpw]').forEach(function(x){ if(x.checked) sk[x.dataset.dpw]=1; }); for(var d2=fr;d2<=to;d2=addDays(d2,1)) if(!sk[wdOf(d2)]) add.push(d2);
+  if(!add.length){ er.textContent='لا أيام في هذه الفترة بعد حذف الأيام المستثناة.'; return; } var all={}; l.concat(add).forEach(function(x){ all[x]=1; }); if(Object.keys(all).length>60){ er.textContent='الحد الأعلى 60 يوماً.'; return; }
+  c.dataset.ym=fr.slice(0,7); dpSet(c,l.concat(add)); c.querySelector('.dpc-r').open=false;
+});
+
+/* ---------- the subscription form ---------- */
+(function(){
+  var _sf=subFieldsHtml; subFieldsHtml=function(pre,o){
+    var h=_sf.apply(this,arguments), on=!!(o&&o.kind==='days'), seg='value="pack"'+(o&&o.kind==='pack'?' checked':'')+'><span>باقة حصص</span></label>';
+    h=h.replace(seg,seg+'<label class="seg-o"><input type="radio" name="'+pre+'-kind" data-f="kind" value="days"'+(on?' checked':'')+'><span>أيام محددة</span></label>');
+    if(on) h=h.replace('data-kind="month"','data-kind="days"').replace('value="month" checked','value="month"');
+    var i=h.indexOf('<div class="field wide"><label for="'+pre+'-course">'); return h.slice(0,i)+'<div class="field wide days-only"><label>الأيام المتفق عليها</label>'+dpCalHtml()+'</div>'+h.slice(i);
+  };
+  var _rs=readSubFields; readSubFields=function(box,req){
+    var k=box.querySelector('[data-f="kind"]:checked'); if(!k||k.value!=='days') return _rs.apply(this,arguments);
+    var g=function(f){ return box.querySelector('[data-f="'+f+'"]'); }, l=dpSel(box.querySelector('.dpc')), c=g('course');
+    if(!l.length){ if(!req&&!c.value.trim()&&!g('fee').value.trim()&&!g('paid').value.trim()) return {skip:true}; return {error:'اختر الأيام من التقويم.'}; }
+    if(!g('fee').value.trim()) return {error:'اكتب السعر المتفق عليه.'};
+    var was=c.value; if(!was.trim()) c.value='أيام محددة'; g('start').value=fmtDate(l[0]); g('end').value=fmtDate(l[l.length-1]); g('months').value='1';
+    var v=_rs.call(this,box,true); if(v.error||v.skip){ c.value=was; return v; } v.dayList=l; return v;
+  };
+  var _sp=showPanel; showPanel=function(name,subId,kind){
+    var out=_sp.apply(this,arguments); if(name!=='renew') return out; var r=D.byId[S.detailId], bx=document.getElementById('rn-box');
+    if(r&&bx&&kind==='days'){ bx.innerHTML=subFieldsHtml('rn',{kind:'days',grade:r.st.grade||null,start:todayStr(),end:todayStr(),months:1}); bx.querySelector('[data-f="fee"]').dataset.touched='1'; }
+    dpPaint(bx&&bx.querySelector('.dpc')); return out;
+  };
+  var _of=openStudentForm; openStudentForm=function(){ var o=_of.apply(this,arguments); dpPaint(document.querySelector('#f-student .dpc')); return o; };
+})();
+document.addEventListener('change',function(e){ var t=e.target; if(!t||!t.dataset||t.dataset.f!=='kind') return; var b=t.closest('.subfields'), f=b&&b.querySelector('[data-f="fee"]');
+  if(t.value==='days'&&f){ if(b.__k!=='days') f.value=''; f.dataset.touched='1'; dpPaint(b.querySelector('.dpc')); } b.__k=t.value; });
+
+/* ---------- student file ---------- */
+(function(){ var _r=renderDetail; renderDetail=function(){
+  var o=_r.apply(this,arguments), r=D.byId[S.detailId]; if(!r) return o;
+  document.querySelectorAll('#modal [data-act="del-sub"]').forEach(function(b){
+    var s=r.subs.filter(function(x){ return x.id===b.dataset.id; })[0]; if(!dpIs(s)) return; var box=b.parentNode, z=dpState(s);
+    box.querySelectorAll('[data-xact="st-open"],[data-xact="sub-refund"]').forEach(function(x){ x.remove(); });
+    b.insertAdjacentHTML('beforebegin',(z.p.length<z.n?'<button class="btn sm" type="button" data-xact="dp-sw" data-id="'+esc(s.id)+'">تبديل يوم</button>':'')+(isOwner()?'<button class="btn sm" type="button" data-xact="dp-adj" data-id="'+esc(s.id)+'">تعديل المبلغ</button>':''));
+  }); return o; }; })();
+function dpFree(s){ var z=dpState(s); return z.a.concat(z.u,z.f).sort(); }
+function dpOpts(s){ var z=dpState(s); return dpFree(s).map(function(d){ return '<option value="'+d+'">'+DAYN[wdOf(d)]+' '+fmtDate(d)+(z.a.indexOf(d)>=0?' · غاب فيه':z.u.indexOf(d)>=0?' · لم يُسجَّل':'')+'</option>'; }).join(''); }
+function dpSwap(s,from,to){ return window.NOON_API.guarded('تبديل يوم',['subs'],function(){ return window.NOON_API.http('POST','/rest/v1/rpc/swap_day',{body:{p_sub:s.id,p_from:from,p_to:to}}); }); }
+function dpSwapOpen(id){
+  var s=findSub(id); if(!dpIs(s)) return; var r=D.byId[s.studentId];
+  var o=xModal('تبديل يوم','<form id="f-dps" novalidate><p style="margin-top:0"><b>'+esc(r.st.name)+'</b> · '+esc(dpSpan(s))+'<br>'+dpInfo(s)+'</p><div class="fgrid"><div class="field"><label for="ds-f">بدل يوم</label><select id="ds-f">'+dpOpts(s)+'</select></div><div class="field"><label for="ds-t">يحضر يوم</label><input id="ds-t" class="ltr dateinput" inputmode="numeric" maxlength="10" placeholder="DD/MM/YYYY" autocomplete="off"></div></div><p class="hint">السعر لا يتغيّر.</p><div class="err" id="ds-e" role="alert"></div><div class="row"><button class="btn primary" type="submit">تبديل</button><button class="btn" type="button" data-xact="close">إلغاء</button></div></form>'); o.__sub=s;
+}
+document.addEventListener('submit',async function(e){
+  if(!e.target||e.target.id!=='f-dps') return; e.preventDefault(); var s=document.getElementById('x-modal').__sub, er=document.getElementById('ds-e'), b=e.target.querySelector('[type=submit]'), f=document.getElementById('ds-f').value, t=parseDIn(document.getElementById('ds-t').value.trim()); er.textContent='';
+  if(!isDate(t)){ er.textContent='اكتب التاريخ هكذا: 05/11/2026'; return; } if(dpOn(s,t)){ er.textContent='هذا اليوم موجود أصلاً ضمن أيامه.'; return; }
+  b.disabled=true; try{ await dpSwap(s,f,t); closeX(); toast('تم تبديل اليوم'); }catch(x){ b.disabled=false; er.textContent=errMsg(x); }
+});
+
+/* ---------- he came on a day that is not one of his ---------- */
+var DPA=null;
+function dpAsk(sid,day,gid){
+  var r=D.byId[sid]; if(!r||day>todayStr()||coveredOn(r,day)||r.subs.some(function(s){ return s.kind==='session'&&s.start===day||s.kind==='pack'&&s.start<=day&&s.left>0||s.kind!=='session'&&s.kind!=='pack'&&dpOn(s,day); })) return false;
+  var l=r.subs.filter(function(s){ return dpIs(s)&&addDays(s.start,-30)<=day&&day<=addDays(s.end,dpFree(s).length?60:14); }); if(!l.length) return false;
+  var s=l.filter(function(x){ return dpFree(x).length; })[0]||l[0], fr=dpFree(s); DPA={s:s,r:r,day:day,gid:gid||''};
+  xModal('اليوم ليس من أيامه','<p style="margin-top:0"><b>'+esc(r.st.name)+'</b> · '+DAYN[wdOf(day)]+' <bdi dir="ltr">'+fmtDate(day)+'</bdi><br><span class="sub">أيامه: '+dpDs(s.dayList)+'</span></p>'+
+    (fr.length?'<div class="dp-c"><b>بدل يوم من أيامه</b><div class="sub">بدون أي مبلغ إضافي.</div><div class="row"><select id="da-f" aria-label="بدل يوم">'+dpOpts(s)+'</select><button class="btn primary" type="button" data-xact="dp-as">تبديل وتسجيل حضوره</button></div></div>':'<p class="sub">حضر كل أيامه المتفق عليها.</p>')+
+    '<div class="dp-c"><b>يوم زيادة</b><div class="sub">يُسجَّل كحصة منفردة بسعرها.</div><div class="row"><button class="btn" type="button" data-xact="dp-ax">تسجيل يوم زيادة</button></div></div><div class="err" id="da-e" role="alert"></div>');
+  return true;
+}
+(function(){
+  var _m=attMark; attMark=function(sid,val){ if(val==='p'&&markOf(S.attDate,sid)!=='p'&&dpAsk(sid,S.attDate)) return; return _m.apply(this,arguments); };
+  var _c=attCell; attCell=function(sid,date){ if(markOf(date,sid)===''&&dpAsk(sid,date)) return; return _c.apply(this,arguments); };
+  var _s=setMark; setMark=async function(day,gid,sid,mark,force){
+    if(mark==='p'&&!force&&dpAsk(sid,day,gid)) return; var o=await _s.apply(this,arguments), r=D.byId[sid];
+    if(mark==='p'&&r&&!markOf(day,sid)&&r.subs.some(function(s){ return dpIs(s)&&dpOn(s,day); })) dpMark(sid,day,'p'); return o;
+  };
+})();
+function dpMark(sid,day,m){ var o={}; o[sid]=m; window.NOON_NOLINK=true; try{ setMarks(day,o); }finally{ window.NOON_NOLINK=false; } window.NOON_REDRAW(); }
+
+/* ---------- «تعديل المبلغ»: owner only ---------- */
+var DPJ=null;
+function dpAdjOpen(id){
+  var s=findSub(id); if(!dpIs(s)||!isOwner()) return; var r=D.byId[s.studentId], z=dpState(s), whole=r3(Number(s.fee)+(Number(s.discount)||0)), sug=r3(Math.round(whole*z.p.length/z.n*100)/100), c=esc((S.settings||{}).currency||'');
+  DPJ={s:s,whole:whole};
+  xModal('تعديل المبلغ','<form id="f-dpj" novalidate><p style="margin-top:0"><b>'+esc(r.st.name)+'</b> · '+esc(dpSpan(s))+'<br>'+dpInfo(s)+'<br>السعر الأصلي '+money(whole)+' '+c+' · المدفوع '+money(s.paid)+' '+c+'</p>'+
+    '<div class="row" style="margin-bottom:10px"><button class="btn sm" type="button" data-xact="dp-jv" data-v="'+sug+'" data-w="حضر '+z.p.length+' من '+z.n+'">حسب الحضور ('+z.p.length+' من '+z.n+'): '+money(sug)+'</button><button class="btn sm" type="button" data-xact="dp-jv" data-v="'+whole+'">السعر كاملاً: '+money(whole)+'</button></div>'+
+    '<div class="fgrid"><div class="field"><label for="dj-a">المبلغ المطلوب منه ('+c+')</label><input id="dj-a" class="ltr" inputmode="decimal" autocomplete="off" value="'+s.fee+'"></div><div class="field"><label for="dj-r">السبب (يظهر في الإيصال)</label><input id="dj-r" maxlength="200" autocomplete="off" value="'+esc(s.discountReason||(z.a.length===1?'غاب يوماً واحداً':z.a.length===2?'غاب يومين':z.a.length?'غاب '+dpN(z.a.length):''))+'"></div></div>'+
+    '<div id="dj-s" class="fp-s" role="status"></div><div class="field" id="dj-w" hidden><label for="dj-m">من أين يُرجَع المبلغ؟</label>'+rbSel('dj-m')+'</div><div class="err" id="dj-e" role="alert"></div><div class="row"><button class="btn primary" type="submit">حفظ</button><button class="btn" type="button" data-xact="close">إلغاء</button></div></form>');
+  dpAdjCalc(); rbLoad();
+}
+function dpAdjCalc(){
+  var a=parseAmt(document.getElementById('dj-a').value), e=document.getElementById('dj-s'), c=esc((S.settings||{}).currency||''), z={a:a,err:''};
+  if(isNaN(a)||a<0) z.err='اكتب المبلغ.'; else if(a>DPJ.whole) z.err='المبلغ أكبر من السعر الأصلي ('+money(DPJ.whole)+').';
+  z.back=z.err?0:Math.max(0,r3(Number(DPJ.s.paid)-a)); document.getElementById('dj-w').hidden=!z.back; e.className='fp-s '+(z.err?'bad':'ok');
+  e.innerHTML=z.err||(z.back?'يُرجَع له '+money(z.back)+' '+c:Number(DPJ.s.paid)<a?'يبقى عليه '+money(r3(a-Number(DPJ.s.paid)))+' '+c:'لا يبقى شيء'); return z;
+}
+document.addEventListener('input',function(e){ if(e.target&&e.target.id==='dj-a') dpAdjCalc(); });
+document.addEventListener('submit',async function(e){
+  if(!e.target||e.target.id!=='f-dpj') return; e.preventDefault(); var z=dpAdjCalc(), er=document.getElementById('dj-e'), b=e.target.querySelector('[type=submit]'), m=document.getElementById('dj-m').value, why=document.getElementById('dj-r').value.trim(), s=DPJ.s, c=(S.settings||{}).currency||''; er.textContent='';
+  if(z.err){ er.textContent=z.err; return; } if(z.a<DPJ.whole&&!why){ er.textContent='اكتب سبب التعديل.'; return; } var sh=z.back?rbShort('dj-m',z.back):''; if(sh){ er.textContent=sh; return; }
+  if(z.back&&!confirm('تعديل المبلغ إلى '+money(z.a)+' '+c+' وتسجيل إرجاع '+money(z.back)+' '+c+' للطالب؟')) return; b.disabled=true;
+  try{ if(z.back&&m==='cash'&&!(await confirmClosedDay(todayStr()))){ b.disabled=false; return; }
+    await window.NOON_API.guarded('تعديل المبلغ',['subs','payments'],function(){ return window.NOON_API.http('POST','/rest/v1/rpc/adjust_days',{body:{p_sub:s.id,p_total:z.a,p_reason:why,p_method:m}}); }); closeX(); toast('تم تعديل المبلغ'); }
+  catch(x){ b.disabled=false; er.textContent=errMsg(x); }
+});
+document.addEventListener('click',async function(e){
+  var b=e.target.closest?e.target.closest('[data-xact^="dp-"]'):null; if(!b) return; var a=b.dataset.xact;
+  if(a==='dp-sw') dpSwapOpen(b.dataset.id); else if(a==='dp-adj') dpAdjOpen(b.dataset.id);
+  else if(a==='dp-jv'){ document.getElementById('dj-a').value=b.dataset.v; var ry=document.getElementById('dj-r'); if(b.dataset.w&&!ry.value.trim()) ry.value=b.dataset.w; dpAdjCalc(); }
+  else if(a==='dp-mk'){ var m=markOf(TD.day,b.dataset.s)===b.dataset.m?'':b.dataset.m; dpMark(b.dataset.s,TD.day,m); }
+  else if(a==='dp-as'){ var q=DPA; b.disabled=true; try{ await dpSwap(q.s,document.getElementById('da-f').value,q.day); closeX(); if(q.gid) setMark(q.day,q.gid,q.r.st.id,'p',true); dpMark(q.r.st.id,q.day,'p'); toast('تم التبديل وسُجّل حضوره'); }catch(x){ b.disabled=false; document.getElementById('da-e').textContent=errMsg(x); } }
+  else if(a==='dp-ax'){ var w=DPA; closeX(); openDetail(w.r.st.id); showPanel('renew','','session'); var i=document.querySelector('#rn-box [data-f="start"]'), g=document.querySelector('#rn-box [data-f="sgroup"]'); if(i) i.value=fmtDate(w.day); if(g&&w.gid) g.value=w.gid; }
+});
+
+/* ---------- «حصص اليوم»: who has today among his days ---------- */
+(function(){ var _rt=renderToday; renderToday=function(){ _rt.apply(this,arguments); try{
+  var nav=document.querySelector('#td-page .td-nav'), day=TD.day; if(!nav) return;
+  document.querySelectorAll('#td-page .td-r').forEach(function(row){ var b=row.querySelector('.linklike[data-id]'), pl=row.querySelector('.td-n .pill'), r=b&&D.byId[b.dataset.id]; if(r&&pl&&/بلا باقة/.test(pl.textContent)&&r.subs.some(function(x){ return dpIs(x)&&dpOn(x,day); })){ pl.className='pill info'; pl.textContent='أيام محددة · للسجل فقط'; } });
+  var l=D.rows.filter(function(r){ return (r.st.status||'active')==='active'&&r.subs.some(function(s){ return dpIs(s)&&dpOn(s,day); }); }).sort(function(a,b){ return a.st.name.localeCompare(b.st.name,'ar'); }); if(!l.length) return;
+  nav.insertAdjacentHTML('afterend','<div class="td-g dp-t"><div class="td-h"><b>أيام محددة: لهم حضور في هذا اليوم</b></div>'+l.map(function(r){
+    var s=r.subs.filter(function(x){ return dpIs(x)&&dpOn(x,day); })[0], m=markOf(day,r.st.id), z=dpState(s), bt=function(k,t){ return '<button class="mk '+k+(m===k?' on':'')+'" type="button" data-xact="dp-mk" data-s="'+esc(r.st.id)+'" data-m="'+k+'" aria-pressed="'+(m===k)+'"'+(day>todayStr()?' disabled':'')+'>'+t+'</button>'; };
+    return '<div class="td-r"><div class="td-n"><button class="linklike" type="button" data-xact="td-open" data-id="'+esc(r.st.id)+'">'+esc(r.st.name)+'</button> <span class="pill mute">حضر '+z.p.length+' من '+z.n+'</span></div><div class="td-b">'+bt('p','حاضر')+bt('a','غائب')+'</div></div>'; }).join('')+'</div>');
+}catch(e){ if(window.console) console.error(e); } }; })();
 
 
 window.__app={buildBackup:buildBackup,downloadBackup:downloadBackup,buildPdf:buildPdf};
