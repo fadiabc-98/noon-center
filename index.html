@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="noon-build" content="22-7b7326e3"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="noon-build" content="23-efcb6ed9"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#0D2E2D"><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="مركز نون">
 <style>html,body{margin:0}[hidden]{display:none!important}</style>
@@ -4655,7 +4655,7 @@ function receiptModel(){
   var r=D.byId[S.rc.sid]; if(!r) return null;
   var s=r.subs.filter(function(x){ return x.id===S.rc.sub; })[0]; if(!s) return null;
   var pays=r.pays.filter(function(p){ return p.subId===s.id; }).slice().sort(function(a,b){ return a.date<b.date?-1:(a.date>b.date?1:((a.at||0)-(b.at||0))); });
-  return {no:receiptNo(s),center:S.settings.centerName,cur:S.settings.currency,name:r.st.name,course:s.course||'',session:s.kind==='session',vip:s.vip?vipDur(s.minutes):'',start:s.start,end:s.end,months:s.months,fee:s.fee,paid:s.paid,remaining:s.remaining,pays:pays,today:todayStr(),addr:S.settings.address||'',phone:S.settings.phone||'',rnote:S.settings.receiptNote||'',photo:(RC.ph&&RC.ph.sid===r.st.id)?RC.ph.img:null,settled:s.settled||null,dp:dpIs(s)?dpSpan(s):'',days:dpIs(s)?dpLines(s):s.settled?stDays(s.settled):s.kind==='pack'?rcDays(s.id):[],pack:s.kind==='pack'&&!s.settled?{total:(Number(s.sessionsTotal)||0)+(Number(s.sessionsAdjust)||0),left:s.left,endEst:s.endEst||'',ended:(!s.autoOff&&!(s.left>0))?(s.lastDay||''):''}:null,soft:s.kind==='session'||s.settled||dpIs(s)?'':'عند تعذّر الحضور يُرجى إبلاغنا مسبقاً، فالحصص تُحتسب في مواعيدها. مع أطيب التمنيات بالتوفيق.',subjects:s.subjects||'',discount:Number(s.discount)||0,discountPct:s.discountPct||0,discountReason:s.discountReason||'',discountBy:s.discountBy||''};
+  return {no:receiptNo(s),center:S.settings.centerName,cur:S.settings.currency,name:r.st.name,course:s.course||'',session:s.kind==='session',vip:s.vip?vipDur(s.minutes):'',start:s.start,end:s.end,months:s.months,fee:s.fee,paid:s.paid,remaining:s.remaining,pays:pays,today:todayStr(),addr:S.settings.address||'',phone:S.settings.phone||'',rnote:S.settings.receiptNote||'',photo:(RC.ph&&RC.ph.sid===r.st.id)?RC.ph.img:null,settled:s.settled||null,dp:dpIs(s)?dpSpanR(s):'',days:dpIs(s)?dpLines(s):s.settled?stDays(s.settled):s.kind==='pack'?rcDays(s.id):[],pack:s.kind==='pack'&&!s.settled?{total:(Number(s.sessionsTotal)||0)+(Number(s.sessionsAdjust)||0),left:s.left,endEst:s.endEst||'',ended:(!s.autoOff&&!(s.left>0))?(s.lastDay||''):''}:null,soft:s.kind==='session'||s.settled||dpIs(s)?'':'عند تعذّر الحضور يُرجى إبلاغنا مسبقاً، فالحصص تُحتسب في مواعيدها. مع أطيب التمنيات بالتوفيق.',subjects:s.subjects||'',discount:Number(s.discount)||0,discountPct:s.discountPct||0,discountReason:s.discountReason||'',discountBy:s.discountBy||''};
 }
 function drawReceipt(m){
   var W=RC.W, SC=RC.SC, rows=Math.max(m.pays.length,1), daysH=(m.days&&m.days.length)?84+m.days.length*46:0, H=706+rows*58+(m.discount>0?396:350)+(m.subjects?130:0)+daysH+((m.addr||m.phone||m.rnote)?80:0), dy=(m.subjects?130:0)+daysH;
@@ -6327,7 +6327,7 @@ document.addEventListener('click',async function(e){
 
 /* ---------- end a subscription and charge it per session: one subscription, one receipt ---------- */
 var STL=null;
-function stDays(z){ var n={}, k=[], out=[]; (z.days||[]).forEach(function(x){ if(!n[x]) k.push(x); n[x]=(n[x]||0)+1; }); var d=k.map(function(x){ return fmtDate(x).slice(0,5)+(n[x]>1?' ('+(stN(n[x]))+')':''); }); for(var i=0;i<d.length;i+=5) out.push(d.slice(i,i+5).join(' ، ')); var ex=z.count-(z.days||[]).length; if(ex>0) out.push((d.length?'بالإضافة إلى ':'')+(ex===2?'حصتين':stN(ex))+' بلا تاريخ مسجّل'); return out; }
+function stDays(z){ var n={}, k=[], out=[]; (z.days||[]).forEach(function(x){ if(!n[x]) k.push(x); n[x]=(n[x]||0)+1; }); var d=k.map(function(x){ return dpR(x)+(n[x]>1?' ('+(stN(n[x]))+')':''); }); for(var i=0;i<d.length;i+=4) out.push(d.slice(i,i+4).join(' ، ')); var ex=z.count-(z.days||[]).length; if(ex>0) out.push((d.length?'بالإضافة إلى ':'')+(ex===2?'حصتين':stN(ex))+' بلا تاريخ مسجّل'); return out; }
 function stItems(r,s){
   var by=ahDays(r.st.id), today=todayStr(), l;
   if(s.kind==='pack') l=(s.marks||[]).concat(s.excs||[]).map(function(m){ return {d:m.day,m:m.mark,t:ahSubj(m.group_id)}; });
@@ -7663,8 +7663,11 @@ function dpDay(sid,d){ var m=markOf(d,sid), g=(window.NOON_SM||[]).filter(functi
 function dpState(s){ var t=todayStr(), o={n:s.dayList.length,p:[],a:[],u:[],f:[]}; s.dayList.forEach(function(d){ o[dpDay(s.studentId,d)||(d<t?'u':'f')].push(d); }); return o; }
 function dpSpan(s){ return dpN(s.dayList.length)+' ('+(s.dayList.length>1?dpD(s.start)+' إلى ':'')+dpD(s.end)+')'; }
 function dpInfo(s){ var z=dpState(s); return 'حضر <b>'+z.p.length+'</b> من '+z.n+(z.a.length?' · غاب: '+dpDs(z.a):'')+(z.u.length?' · لم تُسجَّل: '+dpDs(z.u):'')+(z.f.length?' · الباقي: '+dpDs(z.f):''); }
-/* receipt lines: plain text */
-function dpLines(s){ var z=dpState(s), d=s.dayList.map(dpD), out=[], i; if(z.p.length||z.a.length) out.push('حضر '+z.p.length+' من '+z.n+(z.a.length?' ، وغاب '+z.a.map(dpD).join(' و'):'')); for(i=0;i<d.length;i+=6) out.push(d.slice(i,i+6).join(' ، ')); return out; }
+/* the receipt writes the month by name, so a day reads from right to left: 28 ديسمبر */
+function dpR(d){ return Number(d.slice(8))+' '+MONTHS[+d.slice(5,7)-1]; }
+function dpRG(l){ var g=[]; l.forEach(function(d){ var k=d.slice(0,7), x=g[g.length-1]; if(!x||x.k!==k||x.d.length>=10) g.push(x={k:k,d:[]}); x.d.push(d); }); return g.map(function(x){ return x.d.map(function(d,i){ return i===x.d.length-1?dpR(d):Number(d.slice(8)); }).join('، '); }); }
+function dpSpanR(s){ var a=s.start, b=s.end; return dpN(s.dayList.length)+' ('+(a===b?'':(a.slice(0,7)===b.slice(0,7)?Number(a.slice(8)):dpR(a))+' إلى ')+dpR(b)+')'; }
+function dpLines(s){ var z=dpState(s), out=[]; if(z.p.length||z.a.length) out.push('حضر '+z.p.length+' من '+z.n); if(z.a.length) out.push('غاب: '+dpRG(z.a).join('، ')); return out.concat(dpRG(s.dayList).map(function(x,i){ return (i?'':'الأيام: ')+x; })); }
 
 /* status: a days plan never asks for a renewal; an ordinary subscription keeps the first word */
 function dpStatus(l,today){
