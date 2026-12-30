@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="noon-build" content="23-efcb6ed9"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="noon-build" content="24-7f20e18f"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#0D2E2D"><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="مركز نون">
 <style>html,body{margin:0}[hidden]{display:none!important}</style>
@@ -1489,7 +1489,7 @@ function openMoney(){
     function box(px,py,w,h,r0){ x.beginPath(); x.moveTo(px+r0,py); x.arcTo(px+w,py,px+w,py+h,r0); x.arcTo(px+w,py+h,px,py+h,r0); x.arcTo(px,py+h,px,py,r0); x.arcTo(px,py,px+w,py,r0); x.closePath(); }
     x.fillStyle='#0D2E2D'; x.fillRect(0,0,W,190); x.fillStyle=GD; x.fillRect(0,190,W,8);
     var hx=R; if(logo){ var lh=150, lw=lh*logo.naturalWidth/logo.naturalHeight; x.drawImage(logo,R-lw,20,lw,lh); hx=R-lw-26; }
-    T(center,hx,86,44,700,'#F4E3B0'); T('التقرير المالي الشهري',hx,142,30,500,'#A9C4BF');
+    x.font='700 40px '+FONT; var bw=x.measureText(String(m)).width, cs=44; for(;cs>22;cs--){ x.font='700 '+cs+'px '+FONT; if(x.measureText(center).width<=hx-M-bw-36) break; } T(center,hx,86,cs,700,'#F4E3B0'); T('التقرير المالي الشهري',hx,142,30,500,'#A9C4BF');
     T(m,M,86,40,700,'#fff','left'); T('أُنشئ: '+today(),M,142,24,500,'#A9C4BF','left');
     var y0=232, cw2=(W-2*M-30)/2, cards=[['المحصّل من الطلاب',n2(T0.coll),OKC],['المصروفات',n2(T0.ex),INK],['السلف والرواتب ودفعات المعلمين',n2(T0.ad+T0.sp+T0.tp),INK],['الصافي',n2(T0.net),T0.net<0?CR:GR],['طلاب جدد',String(newSt),GR],['اشتراكات وحصص جديدة',String(subsM.length)+(nSess?' (منها '+nSess+' حصص منفردة)':''),INK],['استفسارات وصلت',String(iqs.length)+(iqSite?' (منها '+iqSite+' من الموقع)':''),INK],['سجّلوا من الاستفسارات',String(iqEnr),INK]];
     cards.forEach(function(cd,i){ var cx=R-(i%2)*(cw2+30)-cw2, cy=y0+Math.floor(i/2)*118; x.strokeStyle=LN; x.lineWidth=2; box(cx,cy,cw2,100,16); x.stroke();
@@ -1532,7 +1532,7 @@ function openMoney(){
     function box(px,py,w,h,r0){ x.beginPath(); x.moveTo(px+r0,py); x.arcTo(px+w,py,px+w,py+h,r0); x.arcTo(px+w,py+h,px,py+h,r0); x.arcTo(px,py+h,px,py,r0); x.arcTo(px,py,px+w,py,r0); x.closePath(); }
     x.fillStyle='#0D2E2D'; x.fillRect(0,0,W,190); x.fillStyle=GD; x.fillRect(0,190,W,8);
     var hx=R; if(logo){ var lh=150, lw=lh*logo.naturalWidth/logo.naturalHeight; x.drawImage(logo,R-lw,20,lw,lh); hx=R-lw-26; }
-    T(center,hx,86,44,700,'#F4E3B0'); T(o.title,hx,142,30,500,'#A9C4BF');
+    x.font='700 40px '+FONT; var bw=x.measureText(String(o.badge)).width, cs=44; for(;cs>22;cs--){ x.font='700 '+cs+'px '+FONT; if(x.measureText(center).width<=hx-M-bw-36) break; } T(center,hx,86,cs,700,'#F4E3B0'); T(o.title,hx,142,30,500,'#A9C4BF');
     T(o.badge,M,86,40,700,'#fff','left'); T('أُنشئ: '+today(),M,142,24,500,'#A9C4BF','left');
     var y0=232, cw2=(W-2*M-30)/2;
     o.cards.forEach(function(cd,i){ var cx=R-(i%2)*(cw2+30)-cw2, cy=y0+Math.floor(i/2)*118; x.strokeStyle=LN; x.lineWidth=2; box(cx,cy,cw2,100,16); x.stroke();
@@ -1557,22 +1557,29 @@ function openMoney(){
     window.__lastPdf={file:o.file,size:pdf.length,title:o.title};
     var d=await window.claude.use('downloads'); await d.save({filename:o.file,data:pdf});
   }
-  async function downloadPartnersReport(m,sm,dr){
-    var c=cur(), rg=monthRange(m), a=rg[0], b=rg[1], T0=monthTotals(m);
-    var drM=dr.filter(function(x){ return inRange(x.drawn_on,a,b); });
+  var prMonth='';
+  function monthOf(d){ return String(d||'').slice(0,7); }
+  function prName(m){ return ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'][+m.slice(5,7)-1]+' '+m.slice(0,4); }
+  /* one row for every month since the start: what came in, what went out, what the partners took */
+  function partnerMonths(sm,dr,dep){
+    var o={}, g=function(m){ return o[m]=o[m]||{m:m,inc:0,dep:0,out:0,dr:0}; }; g(today().slice(0,7));
+    (sm.months||[]).forEach(function(x){ var y=g(x.month); y.inc=Number(x.income); y.out=Number(x.outflow); });
+    dep.forEach(function(x){ if(x.day>=sm.start) g(monthOf(x.day)).dep+=Number(x.amount); }); dr.forEach(function(x){ g(monthOf(x.drawn_on)).dr+=Number(x.amount); });
+    return Object.keys(o).sort().reverse().map(function(m){ var y=o[m]; y.net=y.inc+y.dep-y.out; y.left=y.net-y.dr; return y; });
+  }
+  async function downloadPartnersReport(X,sm,dr,PM,TB){
+    var m=X.m, drM=dr.filter(function(x){ return monthOf(x.drawn_on)===m; });
     var pn=function(id){ var p=sm.partners.filter(function(x){return x.id===id;})[0]; return p?p.name:'(شريك)'; };
-    var rows=sm.partners.map(function(p){ var inM=sum(drM.filter(function(x){ return x.partner_id===p.id; }),function(x){ return x.amount; });
-      return [p.name+(p.active?'':' (غير فعّال)'),n2(p.share),n2(p.drawn),n2(inM),n2(p.balance)]; });
-    var mrows=sm.months.slice(0,12).map(function(x){ return [x.month,n2(x.income),n2(x.outflow),n2(x.net)]; });
-    var drows=drM.map(function(x){ return [x.drawn_on,pn(x.partner_id),Number(x.amount)<0?'إرجاع':'سحب',x.note||'',n2(Math.abs(Number(x.amount)))]; });
-    var unp=Number(sm.unpaidTeachers||0)+Number(sm.unpaidSalaries||0)+Number(sm.unpaidRent||0);
-    await canvasPdf({title:'تقرير الشركاء الشهري',badge:m,file:'noon-partners-'+m+'.pdf',
-      cards:[['المحصّل في الشهر',n2(T0.coll),'#17703F'],['التزامات الشهر المدفوعة',n2(T0.ex+T0.ad+T0.sp+T0.tp)],['صافي الشهر',n2(T0.net),T0.net<0?'#B3261E':'#0F5F58'],
-             ['الفائض منذ '+sm.start,n2(sm.net),Number(sm.net)<0?'#B3261E':'#0F5F58'],['احتياطي المركز ('+n2(sm.reservePct)+'%)',n2(sm.reserve)],['نصيب كل شريك',n2(sm.share),'#0F5F58']],
-      tables:[['الشركاء',['الشريك','النصيب','المسحوب','سحب الشهر','الرصيد المتاح'],rows,[[R2(18),'right'],[R2(290),'right'],[R2(450),'right'],[R2(610),'right'],[70+18,'left']]],
-              ['سحوبات وإرجاعات الشهر',['التاريخ','الشريك','النوع','ملاحظة','المبلغ'],drows,[[R2(18),'right'],[R2(210),'right'],[R2(390),'right'],[R2(500),'right'],[70+18,'left']]],
-              ['الأشهر منذ بداية الحساب',['الشهر','المحصّل','الالتزامات','الصافي'],mrows,[[R2(18),'right'],[R2(300),'right'],[R2(560),'right'],[70+18,'left']]]],
-      notes:[unp>0?'ملاحظة: الفائض محسوب بعد خصم مستحقات لم تُدفع بعد (معلمون ورواتب وإيجار) قدرها '+n2(unp)+' '+c+'.':'','تاريخ بداية الحساب: '+sm.start+' · نسبة الاحتياطي: '+n2(sm.reservePct)+'%'].filter(Boolean),
+    var rows=sm.partners.map(function(p){ return [p.name+(p.active?'':' (ترك المركز)'),n2(sum(drM.filter(function(x){ return x.partner_id===p.id; }),function(x){ return x.amount; })),n2(p.balance)]; });
+    var drows=drM.map(function(x){ return [dmy(x.drawn_on),pn(x.partner_id),Number(x.amount)<0?'إرجاع':'سحب',x.note||'',n2(Math.abs(Number(x.amount)))]; });
+    var red='#B3261E', gr='#17703F', L=[70+18,'left'];
+    await canvasPdf({title:'تقرير الشركاء: '+prName(m),badge:m.slice(5)+'/'+m.slice(0,4),file:'noon-partners-'+m+'.pdf',
+      cards:[['دخل من الطلاب',n2(X.inc),gr]].concat(TB?[['إيداعات أخرى',n2(X.dep)]]:[],[['المصاريف المدفوعة',n2(X.out)],['صافي الشهر',n2(X.net),X.net<0?red:'#0F5F58'],['سحب الشركاء',n2(X.dr)],['الباقي من الشهر',n2(X.left),X.left<0?red:gr]]),
+      tables:[['الشركاء',['الشريك','سحب الشهر','الباقي له الآن'],rows,[[R2(18),'right'],[R2(400),'right'],L]],
+              ['سحوبات وإرجاعات الشهر',['التاريخ','الشريك','النوع','ملاحظة','المبلغ'],drows,[[R2(18),'right'],[R2(210),'right'],[R2(390),'right'],[R2(500),'right'],L]],
+              ['كل الأشهر',['الشهر','من الطلاب'].concat(TB?['إيداعات']:[],['المصاريف','الصافي','السحب','الباقي']),PM.slice(0,12).map(function(x){ return [prName(x.m),n2(x.inc)].concat(TB?[n2(x.dep)]:[],[n2(x.out),n2(x.net),n2(x.dr),n2(x.left)]); }),
+                [18,215,335,455,580,705].filter(function(v,i){ return TB||i!==2; }).map(function(v){ return [R2(v),'right']; }).concat([L])]],
+      notes:['«الباقي له الآن» محسوب منذ '+dmy(sm.start)+'، بعد احتياطي '+n2(sm.reservePct)+'% والمستحق غير المدفوع.'],
       foot:'تقرير داخلي للشركاء — الحساب نقدي: كل مبلغ في تاريخ دفعه فعلاً.'});
   }
   function R2(v){ return 1100-70-v; }
@@ -1618,10 +1625,28 @@ function openMoney(){
     body.innerHTML='جارٍ التحميل…'; var c=cur(), sm, dr;
     try{ sm=await rpc('partners_summary',{}); dr=await fetchAll('/rest/v1/partner_draws?select=*&order=drawn_on.desc,created_at.desc'); }catch(e){ body.innerHTML='<div class="bad">'+esc(adminErr(e))+'</div>'; return; }
     var pn=function(id){ var p=sm.partners.filter(function(x){return x.id===id;})[0]; return p?p.name:'(شريك)'; };
-    var TB=sm.basis==='treasury', boxBal={safe:Infinity,drawer:Infinity,bank:Infinity};
+    var TB=sm.basis==='treasury', dep=[]; if(TB){ try{ dep=await fetchAll('/rest/v1/treasury_moves?select=*&kind=eq.deposit&order=day.desc,created_at.desc'); }catch(e){ body.innerHTML='<div class="bad">'+esc(adminErr(e))+'</div>'; return; } }
+    var PM=partnerMonths(sm,dr,dep); if(!prMonth||!PM.some(function(x){ return x.m===prMonth; })) prMonth=today().slice(0,7);
+    var boxBal={safe:Infinity,drawer:Infinity,bank:Infinity};
     if(TB){ try{ var ts0=await rpc('treasury_status',{}); ['safe','drawer','bank'].forEach(function(k){ boxBal[k]=Number(ts0[k])||0; }); }catch(e){} }
     function boxSel(l){ return '<label>'+l+'<select name="s">'+['safe','drawer','bank'].map(function(k){ return '<option value="'+k+'">'+BOXN[k]+(isFinite(boxBal[k])?' (فيه '+n2(boxBal[k])+')':'')+'</option>'; }).join('')+'</select></label>'; }
-    body.innerHTML=(TB?'<p class="sub" style="margin-top:0">الفائض = ما في الخزينة + المصرف + الدرج (بدون الفكّة) + ما سبق أن سحبه الشركاء − ما هو مستحق ولم يُدفع بعد (رواتب، معلمون، وإيجار الأشهر التي لم يُسجَّل إيجارها). تبقى نسبة احتياطي من هذا الصافي كاملاً، والباقي يُقسَّم بالتساوي بين الشركاء الفعّالين. كل مبلغ يأخذه شريك يُسجَّل كسحب فيُخصم من رصيده.</p>':'')+(TB?'':'<p class="sub" style="margin-top:0">الفائض = كل ما دُفع من الطلاب منذ تاريخ البداية − (المصروفات والإيجار + السلف + رواتب الموظفين + دفعات المعلمين) − ما هو مستحق ولم يُدفع بعد (رواتب، معلمون، وإيجار الأشهر التي لم يُسجَّل إيجارها). تبقى نسبة احتياطي في رصيد المركز، والباقي يُقسَّم بالتساوي بين الشركاء الفعّالين. كل مبلغ يأخذه شريك يُسجَّل كسحب فيُخصم من رصيده.</p>')+
+    var X=PM.filter(function(x){ return x.m===prMonth; })[0], k=PM.indexOf(X), T1=monthTotals(prMonth), drM=dr.filter(function(x){ return monthOf(x.drawn_on)===prMonth; }), depM=dep.filter(function(x){ return monthOf(x.day)===prMonth&&x.day>=sm.start; });
+    function num(v,cl){ return '<b'+(cl?' class="'+cl+'"':'')+'>'+n2(v)+' <small>'+esc(c)+'</small></b>'; }
+    function logRows(l){ return l.length?l.map(function(x){ return '<tr><td dir="ltr">'+esc(dmy(x.drawn_on))+'</td><td>'+esc(pn(x.partner_id))+'</td><td>'+(Number(x.amount)<0?'<span class="pill ok">إرجاع</span>':'<span class="pill">سحب</span>')+' <span class="pill '+(x.src==='drawer'?'mute':'info')+'">'+(BOXN[x.src]||BOXN.safe)+'</span></td><td class="n '+(Number(x.amount)<0?'t-ok':'')+'">'+n2(Math.abs(Number(x.amount)))+'</td><td>'+esc(x.note||'')+'</td><td><button class="btn sm pr-rm" data-id="'+esc(x.id)+'" data-neg="'+(Number(x.amount)<0?1:0)+'" type="button">إلغاء القيد</button></td></tr>'; }).join(''):'<tr><td class="empty">لا سحوبات.</td></tr>'; }
+    var LH='<thead><tr><th>التاريخ</th><th>الشريك</th><th>النوع</th><th>المبلغ</th><th>ملاحظة</th><th></th></tr></thead>', parts=[['مصروفات وإيجار',T1.ex],['معلمون',T1.tp],['رواتب',T1.sp],['سلف',T1.ad]].filter(function(x){ return x[1]; });
+    body.innerHTML='<div class="pr-nav"><button class="btn sm" type="button" id="pr-prev" aria-label="الشهر السابق"'+(k>=PM.length-1?' disabled':'')+'>‹ السابق</button><h3>'+esc(prName(prMonth))+'</h3><button class="btn sm" type="button" id="pr-next" aria-label="الشهر التالي"'+(k<=0?' disabled':'')+'>التالي ›</button></div>'+
+      '<div class="cards pr-c"><div class="card"><span class="l">دخل من الطلاب</span>'+num(X.inc,'t-ok')+'</div>'+(TB?'<div class="card"><span class="l">إيداعات أخرى</span>'+num(X.dep)+'</div>':'')+
+      '<div class="card"><span class="l">المصاريف المدفوعة</span>'+num(X.out)+'</div><div class="card"><span class="l">صافي الشهر</span>'+num(X.net,X.net<0?'bad':'')+'</div>'+
+      '<div class="card"><span class="l">سحب الشركاء</span>'+num(X.dr)+'</div><div class="card"><span class="l">الباقي من الشهر</span>'+num(X.left,X.left<0?'bad':'t-ok')+'</div></div>'+
+      (X.left<0?'<p class="sub">الباقي بالسالب يعني أن ما خرج في هذا الشهر أكثر مما دخل فيه، والفرق من رصيد الأشهر السابقة.</p>':'')+
+      (parts.length&&Math.abs(T1.out-X.out)<0.005?'<p class="sub">المصاريف: '+parts.map(function(x){ return x[0]+' '+n2(x[1]); }).join(' · ')+'</p>':'')+
+      (depM.length?'<details class="pr-d"><summary>الإيداعات ('+depM.length+')</summary><table class="imp"><thead><tr><th>التاريخ</th><th>ملاحظة</th><th>المبلغ</th></tr></thead><tbody>'+depM.map(function(x){ return '<tr><td dir="ltr">'+esc(dmy(x.day))+'</td><td>'+esc(x.note||'—')+'</td><td class="n">'+n2(x.amount)+'</td></tr>'; }).join('')+'</tbody></table></details>':'')+
+      '<h3 class="sec">الشركاء</h3><table class="imp"><thead><tr><th>الشريك</th><th>سحب '+esc(prName(prMonth))+'</th><th>الباقي له الآن</th><th></th></tr></thead><tbody>'+sm.partners.map(function(p){ return '<tr data-id="'+esc(p.id)+'"><td><b>'+esc(p.name)+'</b>'+(p.active?'':' <small>(ترك المركز، حسابه مُقفل)</small>')+'</td><td class="n">'+n2(sum(drM.filter(function(x){ return x.partner_id===p.id; }),function(x){ return x.amount; }))+'</td><td class="n '+(Number(p.balance)<0?'bad':'t-ok')+'"><b>'+n2(p.balance)+'</b></td><td class="nw"><button class="btn sm primary pr-draw" type="button">سحب</button> <button class="btn sm pr-back" type="button"'+(Number(p.drawn)>0?'':' disabled')+'>إرجاع</button> <button class="btn sm pr-edit" type="button">تعديل الاسم</button> <button class="btn sm danger pr-del" type="button">حذف</button></td></tr>'; }).join('')+'</tbody></table>'+
+      (Number(sm.net)<0?'<p class="bad">الصافي سالب: المستحق أكبر من الموجود، فلا يوجد فائض للتوزيع.</p>':'')+
+      '<div class="row wrap" style="margin:10px 0;align-items:center;gap:8px"><button class="btn sm primary" type="button" id="pr-pdf">تنزيل تقرير '+esc(prName(prMonth))+' PDF</button><button class="btn sm" type="button" id="pr-new">إضافة شريك</button><button class="btn sm" type="button" id="pr-set">إعدادات الحساب</button></div><div id="pr-form"></div>'+
+      '<h3 class="sec">كل الأشهر</h3><p class="sub">اضغط على اسم الشهر لفتحه. كل مبلغ محسوب في تاريخ دفعه.</p><table class="imp"><thead><tr><th>الشهر</th><th>من الطلاب</th>'+(TB?'<th>إيداعات</th>':'')+'<th>المصاريف</th><th>الصافي</th><th>سحب الشركاء</th><th>الباقي</th></tr></thead><tbody>'+PM.map(function(x){ return '<tr'+(x===X?' class="yr-best"':'')+'><td><button class="linklike pr-go" type="button" data-m="'+x.m+'">'+esc(prName(x.m))+'</button></td><td class="n">'+n2(x.inc)+'</td>'+(TB?'<td class="n">'+n2(x.dep)+'</td>':'')+'<td class="n">'+n2(x.out)+'</td><td class="n '+(x.net<0?'bad':'')+'">'+n2(x.net)+'</td><td class="n">'+n2(x.dr)+'</td><td class="n '+(x.left<0?'bad':'')+'"><b>'+n2(x.left)+'</b></td></tr>'; }).join('')+'</tbody></table>'+
+      '<h3 class="sec">سحوبات '+esc(prName(prMonth))+'</h3><table class="imp">'+LH+'<tbody>'+logRows(drM)+'</tbody></table>'+
+      '<details class="pr-d"><summary>تفاصيل الحساب: كيف يُحسب الباقي لكل شريك</summary>'+(TB?'<p class="sub" style="margin-top:0">الفائض = ما في الخزينة + المصرف + الدرج (بدون الفكّة) + ما سبق أن سحبه الشركاء − ما هو مستحق ولم يُدفع بعد (رواتب، معلمون، وإيجار الأشهر التي لم يُسجَّل إيجارها). تبقى نسبة احتياطي من هذا الصافي كاملاً، والباقي يُقسَّم بالتساوي بين الشركاء الفعّالين. كل مبلغ يأخذه شريك يُسجَّل كسحب فيُخصم من رصيده.</p>':'')+(TB?'':'<p class="sub" style="margin-top:0">الفائض = كل ما دُفع من الطلاب منذ تاريخ البداية − (المصروفات والإيجار + السلف + رواتب الموظفين + دفعات المعلمين) − ما هو مستحق ولم يُدفع بعد (رواتب، معلمون، وإيجار الأشهر التي لم يُسجَّل إيجارها). تبقى نسبة احتياطي في رصيد المركز، والباقي يُقسَّم بالتساوي بين الشركاء الفعّالين. كل مبلغ يأخذه شريك يُسجَّل كسحب فيُخصم من رصيده.</p>')+
       (TB?'<div class="cards"><div class="card"><span class="l">في الخزينة</span><b>'+n2(sm.poolSafe)+' <small>'+esc(c)+'</small></b></div><div class="card"><span class="l">في المصرف</span><b>'+n2(sm.poolBank)+' <small>'+esc(c)+'</small></b></div><div class="card"><span class="l">في الدرج (بدون الفكّة)</span><b>'+n2(sm.poolDrawer)+' <small>'+esc(c)+'</small></b></div><div class="card"><span class="l">سحبه الشركاء سابقاً</span><b>'+n2(sm.drawsBack)+' <small>'+esc(c)+'</small></b></div>':'<div class="cards"><div class="card"><span class="l">المحصّل منذ '+esc(dmy(sm.start))+'</span><b class="t-ok">'+n2(sm.income)+' <small>'+esc(c)+'</small></b></div>'+
       '<div class="card"><span class="l">الالتزامات المدفوعة</span><b>'+n2(sm.outflow)+' <small>'+esc(c)+'</small></b></div>')+
       (Number(sm.unpaidTeachers||0)+Number(sm.unpaidSalaries||0)>0?'<div class="card"><span class="l">مستحقات لم تُدفع بعد (معلمون + رواتب)</span><b class="bad">'+n2(Number(sm.unpaidTeachers||0)+Number(sm.unpaidSalaries||0))+' <small>'+esc(c)+'</small></b></div>':'')+
@@ -1631,14 +1656,14 @@ function openMoney(){
       '<div class="card"><span class="l">القابل للتوزيع</span><b>'+n2(sm.distributable)+' <small>'+esc(c)+'</small></b></div>'+
       (Number(sm.settledOut||0)?'<div class="card"><span class="l">أخذه شركاء تركوا المركز</span><b>'+n2(sm.settledOut)+' <small>'+esc(c)+'</small></b></div>':'')+
       '<div class="card"><span class="l">نصيب كل شريك</span><b>'+n2(sm.share)+' <small>'+esc(c)+'</small></b></div></div>'+
-      '<div class="row wrap" style="margin:0 0 10px;align-items:center;gap:8px"><button class="btn sm primary" type="button" id="pr-new">إضافة شريك</button><button class="btn sm" type="button" id="pr-set">إعدادات الحساب</button><span class="pr-pdf"><label class="sub" for="pr-m">تقرير شهر</label><input id="pr-m" type="month" dir="ltr" value="'+esc(today().slice(0,7))+'"><button class="btn sm primary" type="button" id="pr-pdf">تنزيل تقرير الشركاء PDF</button></span></div><div id="pr-form"></div>'+
-      '<table class="imp"><thead><tr><th>الشريك</th><th>النصيب</th><th>المسحوب</th><th>الرصيد المتاح</th><th></th></tr></thead><tbody>'+sm.partners.map(function(p){ return '<tr data-id="'+esc(p.id)+'"><td><b>'+esc(p.name)+'</b>'+(p.active?'':' <small>(ترك المركز، حسابه مُقفل)</small>')+'</td><td class="n">'+n2(p.share)+'</td><td class="n">'+n2(p.drawn)+'</td><td class="n '+(Number(p.balance)<0?'bad':'t-ok')+'"><b>'+n2(p.balance)+'</b></td><td class="nw"><button class="btn sm primary pr-draw" type="button">سحب</button> <button class="btn sm pr-back" type="button"'+(Number(p.drawn)>0?'':' disabled')+'>إرجاع</button> <button class="btn sm pr-edit" type="button">تعديل الاسم</button> <button class="btn sm danger pr-del" type="button">حذف</button></td></tr>'; }).join('')+'</tbody></table>'+
-      (Number(sm.net)<0?'<p class="bad">الصافي سالب: الالتزامات أكبر من المحصّل منذ تاريخ البداية، فلا يوجد فائض للتوزيع.</p>':'')+
-      '<h3 class="sec">الأشهر</h3><table class="imp"><thead><tr><th>الشهر</th><th>المحصّل</th><th>الالتزامات</th><th>الصافي</th></tr></thead><tbody>'+(sm.months.length?sm.months.map(function(m){ return '<tr><td dir="ltr">'+esc(m.month)+'</td><td class="n">'+n2(m.income)+'</td><td class="n">'+n2(m.outflow)+'</td><td class="n '+(Number(m.net)<0?'bad':'')+'">'+n2(m.net)+'</td></tr>'; }).join(''):'<tr><td colspan="4" class="empty">لا حركة منذ تاريخ البداية.</td></tr>')+'</tbody></table>'+
-      '<h3 class="sec">سجل السحوبات والإرجاعات</h3><table class="imp"><tbody>'+(dr.length?dr.map(function(x){ return '<tr><td dir="ltr">'+esc(dmy(x.drawn_on))+'</td><td>'+esc(pn(x.partner_id))+'</td><td>'+(Number(x.amount)<0?'<span class="pill ok">إرجاع</span>':'<span class="pill">سحب</span>')+' <span class="pill '+(x.src==='drawer'?'mute':'info')+'">'+(BOXN[x.src]||BOXN.safe)+'</span></td><td class="n '+(Number(x.amount)<0?'t-ok':'')+'">'+n2(Math.abs(Number(x.amount)))+'</td><td>'+esc(x.note||'')+'</td><td><button class="btn sm pr-rm" data-id="'+esc(x.id)+'" data-neg="'+(Number(x.amount)<0?1:0)+'" type="button">إلغاء القيد</button></td></tr>'; }).join(''):'<tr><td class="empty">لا سحوبات.</td></tr>')+'</tbody></table>';
+      '<table class="imp"><thead><tr><th>الشريك</th><th>نصيبه منذ البداية</th><th>سحب منذ البداية</th><th>الباقي له الآن</th></tr></thead><tbody>'+sm.partners.map(function(p){ return '<tr><td><b>'+esc(p.name)+'</b></td><td class="n">'+n2(p.share)+'</td><td class="n">'+n2(p.drawn)+'</td><td class="n"><b>'+n2(p.balance)+'</b></td></tr>'; }).join('')+'</tbody></table></details>'+
+      '<details class="pr-d"><summary>كل السحوبات والإرجاعات منذ البداية ('+dr.length+')</summary><table class="imp">'+LH+'<tbody>'+logRows(dr)+'</tbody></table></details>';
+    var go=function(m){ prMonth=m; renderPartners(body); };
+    if(k<PM.length-1) body.querySelector('#pr-prev').onclick=function(){ go(PM[k+1].m); }; if(k>0) body.querySelector('#pr-next').onclick=function(){ go(PM[k-1].m); };
+    body.querySelectorAll('.pr-go').forEach(function(b){ b.onclick=function(){ go(b.dataset.m); body.scrollIntoView({block:'start'}); }; });
     var box=body.querySelector('#pr-form');
-    body.querySelector('#pr-pdf').onclick=async function(){ var b=this, m=body.querySelector('#pr-m').value; if(!/^\d{4}-\d{2}$/.test(m||'')){ say('اختر الشهر.','bad'); return; } b.disabled=true;
-      try{ await downloadPartnersReport(m,sm,dr); say('تم حفظ تقرير الشركاء.','ok'); }catch(e){ if(!(e&&e.code==='declined')) say(e&&e.local?e.message:adminErr(e),'bad'); } b.disabled=false; };
+    body.querySelector('#pr-pdf').onclick=async function(){ var b=this; b.disabled=true;
+      try{ await downloadPartnersReport(X,sm,dr,PM,TB); say('تم حفظ تقرير الشركاء.','ok'); }catch(e){ if(!(e&&e.code==='declined')) say(e&&e.local?e.message:adminErr(e),'bad'); } b.disabled=false; };
     body.querySelector('#pr-new').onclick=function(){
       var n0=sm.partners.filter(function(x){return x.active;}).length;
       frm(box,'<label>اسم الشريك<input name="name" required maxlength="60"></label><p class="sub" style="flex-basis:100%;margin:0">الفائض القابل للتوزيع ('+n2(sm.distributable)+') يُقسَّم بالتساوي على الشركاء الفعّالين، فبعد الإضافة يصبح عددهم '+(n0+1)+' ويتغيّر نصيب الجميع تلقائياً.</p>',
@@ -3150,6 +3175,12 @@ html .bnav button span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .dpc-w input{width:auto;min-height:0}
 .dp-c{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px}
 .dp-c .row{margin-top:8px}.dp-c select{flex:1;min-width:190px;width:auto}
+.pr-nav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px}
+.pr-nav h3{margin:0;font-size:20px;text-align:center}
+.pr-d{margin:12px 0;border:1px solid var(--line);border-radius:14px;padding:4px 14px}
+.pr-d summary{cursor:pointer;font-weight:600;color:var(--accent);padding:10px 0}
+.pr-d[open]{padding-bottom:14px}
+@media (min-width:761px){html .noon-modal .cards.pr-c{grid-template-columns:repeat(3,minmax(0,1fr))}}
 </style>
 
 <div id="app" dir="rtl" lang="ar">
