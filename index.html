@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="noon-build" content="26-9563aa3b"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="noon-build" content="27-bda7b23d"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#0A1540"><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="مركز نون">
 <style>html,body{margin:0}[hidden]{display:none!important}</style>
@@ -3392,6 +3392,16 @@ html .ryts.sm .ryt.ryt>b{font-size:20px}html .ryts.sm .ryt .ryt-i{width:34px;hei
   html .ryts .ryt .ryt-i,html .ryts.sm .ryt .ryt-i{display:none}html .ryts .ryt.ryt-w .ryt-i{display:grid}html .ryts .ryt.ryt>b,html .ryts .ryt.ryt .stat-n{font-size:21px}html .ryts .ryt.ryt-w>b{font-size:28px}
 }
 @media print{html .ryts .ryt.ryt{color:#000;background:#fff!important;box-shadow:none!important;border:1px solid #999!important}html .ryts .ryt.ryt *{color:#000!important}html .ryts .ryt .ryt-i,html .ryts .ryt.ryt::after{display:none!important}}
+/* latest payments: a full-width strip under «before closing the day» */
+.ry-mid{grid-template-columns:minmax(0,1fr) minmax(0,2.1fr)}.ry-mid.st{grid-template-columns:minmax(0,1fr)}
+@media (min-width:641px){.ry-mid.st .ry-q{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-width:1000px){.ry-mid{grid-template-columns:minmax(0,1fr)}}
+html #tab-dash>.ry-rc.panel{margin-bottom:16px!important}
+html .ry-rc #recent{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:10px;padding:14px 16px 16px;max-height:none;overflow:visible}
+html .ry-rc #recent .rrow{border:1px solid var(--line);border-radius:14px;background:linear-gradient(150deg,var(--row),var(--row2));padding:11px 13px}
+html .ry-rc #recent .rrow:hover{background:var(--row-hover);transform:translateY(-2px)}
+html .ry-rc #recent>:not(.rrow){grid-column:1/-1}
+@media (max-width:640px){html .ry-rc #recent{padding:10px 12px 12px;gap:8px}}
 </style>
 
 <div id="app" dir="rtl" lang="ar">
@@ -8086,9 +8096,14 @@ function rySkeleton(){
   var mid=document.createElement('div'); mid.id='ry-mid'; mid.className='ry-mid'; top.parentNode.insertBefore(mid,top.nextSibling);
   mid.innerHTML='<div class="panel"><div class="panel-head"><h2>إجراءات سريعة</h2></div><div class="ry-q">'+
     [['new','طالب جديد','x','q1'],['pay','تسجيل دفعة','m','q2'],['att','الحضور','c','q3'],['today','حصص اليوم','l','q4']].map(function(q){ return '<button type="button" class="'+q[3]+'" data-ry="'+q[0]+'">'+ryIc(q[2],34)+q[1]+'</button>'; }).join('')+'</div></div><div class="panel ry-ch" id="ry-ch"></div>';
-  var rp=rc.closest('.panel'); rp.classList.add('ry-rc'); mid.appendChild(rp);
+  var rp=rc.closest('.panel'); rp.classList.add('ry-rc'); rp.id='ry-rc'; ryPlace();
   var col=document.createElement('div'); col.className='ry-col'; col.innerHTML='<div class="panel" id="ry-les"></div><div class="panel" id="ry-dn"></div><div class="panel ry-sy" id="ry-sy"></div>'; al.closest('.grid2').appendChild(col);
   return true;
+}
+/* home order: figures, quick actions + chart, «before closing the day», latest payments, follow-up list */
+function ryPlace(){
+  var mid=document.getElementById('ry-mid'), rp=document.getElementById('ry-rc'), e=document.getElementById('eod'); if(!mid||!rp) return;
+  if(e&&mid.nextElementSibling!==e) mid.parentNode.insertBefore(e,mid.nextSibling); var a=e||mid; if(a.nextElementSibling!==rp) a.parentNode.insertBefore(rp,a.nextSibling);
 }
 function rySeries(){
   var t=D.today, l=[], i, k, o={}, D7=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
@@ -8129,6 +8144,7 @@ function rySide(){
   rySys();
 }
 function rySys(){
+  ryPlace();
   var bx=document.getElementById('ry-sy'); if(!bx||!allLoaded()) return; var pl=document.getElementById('noon-pill'), ok=!!pl&&pl.dataset.state==='ok', le=S.meta&&S.meta.lastExport, own=ryOwner(), old=!le||diffDays(todayStr(),le)>=7;
   bx.innerHTML='<div class="panel-head"><h2>حالة المنظومة</h2></div><div class="ry-s"><div><span style="background:'+(ok?'#0B7D4F':'#A54A06')+'">'+ryIc('w',26)+'</span><b>الاتصال</b>'+(ok?'متصل':'جارٍ التحقق')+'</div>'+(own?'<div><span style="background:'+(old?'#A54A06':'#1F58D8')+'">'+ryIc('b',26)+'</span><b>نسخة جهازك</b>'+(le?'<bdi dir="ltr">'+fmtDate(le)+'</bdi>':'لا توجد بعد')+'</div>':'')+'<div><span style="background:#6D30D0">'+ryIc('v',26)+'</span><b>الإصدار</b>النسخة '+esc(window.NOON_VER||'')+'</div></div>';
   bx.querySelector('.ry-s').style.gridTemplateColumns='repeat('+(own?3:2)+',minmax(0,1fr))';
@@ -8143,7 +8159,7 @@ document.addEventListener('click',function(e){
 document.addEventListener('mouseover',function(e){ var h=e.target.closest?e.target.closest('[data-ryh]'):null; if(h&&RY.h!==+h.dataset.ryh){ RY.h=+h.dataset.ryh; ryChart(); } });
 document.addEventListener('focusin',function(e){ var h=e.target.closest?e.target.closest('[data-ryh]'):null; if(h&&RY.h!==+h.dataset.ryh){ RY.h=+h.dataset.ryh; ryChart(); var n=document.querySelector('[data-ryh="'+RY.h+'"]'); if(n) n.focus(); } });
 (function(){
-  var _rd=renderDash; renderDash=function(){ _rd.apply(this,arguments); try{ if(allLoaded()&&rySkeleton()){ ryChart(); rySide(); ryLoad(); } }catch(e){ if(window.console) console.error(e); } };
+  var _rd=renderDash; renderDash=function(){ _rd.apply(this,arguments); try{ if(allLoaded()&&rySkeleton()){ ryPlace(); ryChart(); rySide(); ryLoad(); } }catch(e){ if(window.console) console.error(e); } };
   var pl=document.getElementById('noon-pill'); if(pl&&window.MutationObserver) new MutationObserver(function(){ try{ rySys(); }catch(e){} }).observe(pl,{attributes:true,attributeFilter:['data-state']});
 })();
 
