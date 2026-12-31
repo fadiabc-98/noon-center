@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="noon-build" content="34-3f607ea1"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="noon-build" content="35-19ade4b4"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#0A1540"><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="مركز نون">
 <style>html,body{margin:0}[hidden]{display:none!important}</style>
@@ -999,7 +999,7 @@ window.NOON_CLASHGATE=clashGate;
 window.NOON_SESSIONS_ON=sessionsOn;
 function openTimetable(){
   var owner=window.CLOUD.role==='owner';
-  var sh=modalShell('الجدول والأسعار',true,'noon-nav-tt'), bd=sh.bd, tab='week', gf='', qv='', msg='', msgCls='', editing=null, c=cur();
+  var sh=modalShell('الجدول والأسعار',true,'noon-nav-tt'), bd=sh.bd, tab='week', gf='', tf='', qv='', msg='', msgCls='', editing=null, c=cur(), dsel=null, openG=null, wide=null;
   var G=window.NOON_GRADES, DAYS=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'], ORDER=[6,0,1,2,3,4,5];
   function endOf(t,m){ var x=(+t.slice(0,2))*60+(+t.slice(3,5))+Number(m); x=x%1440; return ('0'+Math.floor(x/60)).slice(-2)+':'+('0'+(x%60)).slice(-2); }
   function tname(id){ var t=(window.NOON_TEACHERS||[]).filter(function(x){return x.id===id;})[0]; return t?t.name:''; }
@@ -1016,17 +1016,32 @@ function openTimetable(){
   }
   function renderWeek(body){
     var td=new Date().getDay(), list=(window.NOON_GROUPS||[]).filter(function(g){ return g.active&&(!gf||String(g.grade)===gf); });
-    var html='<div class="filters frm"><label>الصف<select id="tt-gf">'+gradeOpts(gf,true)+'</select></label><label class="grow">بحث سريع<input id="tt-q" type="search" autocomplete="off" placeholder="اكتب المادة أو الصف أو المعلم… مثال: رياضيات" value="'+esc(qv)+'"></label><button class="btn sm" type="button" id="tt-print">طباعة الجدول</button></div><div id="tt-res"></div><div id="tt-days">';
-    var any=false;
-    ORDER.slice().sort(function(a,b){ return (a===td?-1:0)-(b===td?-1:0); }).forEach(function(d){
-      var items=[]; list.forEach(function(g){ (g.slots||[]).forEach(function(s){ if(s.d===d) items.push({g:g,s:s}); }); });
-      items.sort(function(a,b){ return a.s.t.localeCompare(b.s.t); }); if(items.length) any=true;
-      html+='<div class="tt-day'+(d===td?' today':'')+'"><h3 class="sec">'+DAYS[d]+(d===td?' <span class="pill ok">اليوم</span>':'')+'</h3>'+
-        (items.length?items.map(function(x){ return '<div class="slot"><b dir="ltr">'+x.s.t+'–'+endOf(x.s.t,x.s.m)+'</b><span><b>'+esc(gname(x.g.grade))+'</b> — '+esc(x.g.subject)+'</span><small>'+(tname(x.g.teacher_id)?esc(tname(x.g.teacher_id))+' · ':'')+x.s.m+' دقيقة</small></div>'; }).join(''):'<div class="sub">لا حصص.</div>')+'</div>';
-    });
-    if(!any) html+='<div class="empty">'+(owner?'لم تُضف مجموعات بعد. افتح تبويب «المجموعات» وأضف أول مجموعة.':'لم يُدخل المالك جدول الحصص بعد.')+'</div>';
+    var all=(window.NOON_GROUPS||[]).filter(function(g){ return g.active; }), gs=[], ts=[], now=new Date(), nm=now.getHours()*60+now.getMinutes();
+    all.forEach(function(g){ if(gs.indexOf(g.grade)<0) gs.push(g.grade); if(g.teacher_id&&tname(g.teacher_id)&&ts.indexOf(g.teacher_id)<0) ts.push(g.teacher_id); }); gs.sort(function(a,b){ return a-b; });
+    if(tf&&ts.indexOf(tf)<0) tf=''; if(tf) list=list.filter(function(g){ return g.teacher_id===tf; });
+    function mn(t){ return (+t.slice(0,2))*60+(+t.slice(3,5)); }
+    function cnt(n){ return n===0?'لا حصص':n===1?'حصة واحدة':n===2?'حصتان':n+(n<=10?' حصص':' حصة'); }
+    function on(d){ var a=[]; list.forEach(function(g){ (g.slots||[]).forEach(function(x){ if(x.d===d) a.push({g:g,s:x}); }); }); return a.sort(function(a,b){ return a.s.t.localeCompare(b.s.t)||a.g.grade-b.g.grade; }); }
+    function card(x,d){ var live=d===td&&nm>=mn(x.s.t)&&nm<mn(x.s.t)+Number(x.s.m), tn=tname(x.g.teacher_id), T=owner?'button':'div';
+      return '<'+T+(owner?' type="button" title="تعديل المجموعة"':'')+' class="tk gc'+x.g.grade+(live?' live':'')+'" data-g="'+esc(x.g.id)+'"><span class="tk-t"><span>'+x.s.t+' <i>إلى</i> '+endOf(x.s.t,x.s.m)+'</span>'+(live?'<em>الآن</em>':'')+'</span><b>'+esc(x.g.subject)+'</b><span class="tk-g">'+esc(gname(x.g.grade))+'</span>'+(tn?'<small title="'+esc(tn)+'">'+esc(tn)+'</small>':'')+'</'+T+'>'; }
+    var by={}, tot=0; ORDER.forEach(function(d){ by[d]=on(d); tot+=by[d].length; }); wide=body.clientWidth>=840;
+    var html='<div class="tk-bar"><div class="tk-chips" role="group" aria-label="الصف"><button type="button" class="tk-ch all" data-gr="" aria-pressed="'+(!gf)+'">كل الصفوف</button>'+gs.map(function(n){ return '<button type="button" class="tk-ch gc'+n+'" data-gr="'+n+'" aria-pressed="'+(gf===String(n))+'">'+esc(gname(n))+'</button>'; }).join('')+'</div>'+
+      '<div class="tk-tools"><select id="tt-tf" aria-label="المعلم"><option value="">كل المعلمين</option>'+ts.map(function(id){ return '<option value="'+esc(id)+'"'+(tf===id?' selected':'')+'>'+esc(tname(id))+'</option>'; }).join('')+'</select><input id="tt-q" type="search" autocomplete="off" aria-label="بحث سريع" placeholder="بحث: مادة أو صف أو معلم" value="'+esc(qv)+'"><button class="btn sm" type="button" id="tt-print">طباعة الجدول</button></div></div><div id="tt-res"></div><div id="tt-days">';
+    if(!tot) html+='<div class="empty">'+(all.length?'لا حصص بهذا الاختيار.':owner?'لم تُضف مجموعات بعد. افتح تبويب «المجموعات» وأضف أول مجموعة.':'لم يُدخل المالك جدول الحصص بعد.')+'</div>';
+    else if(wide){
+      var ds=ORDER.filter(function(d){ return d!==5||by[d].length; }), tm={}; ds.forEach(function(d){ by[d].forEach(function(x){ tm[x.s.t.slice(0,2)]=1; }); });
+      html+='<table class="tk-w"><thead><tr><th class="tk-h">الساعة</th>'+ds.map(function(d){ return '<th'+(d===td?' class="td"':'')+'>'+DAYS[d]+'<small>'+(d===td?'اليوم · ':'')+cnt(by[d].length)+'</small></th>'; }).join('')+'</tr></thead><tbody>'+
+        Object.keys(tm).sort().map(function(h){ return '<tr><th class="tk-h" scope="row"><bdi dir="ltr">'+h+':00</bdi></th>'+ds.map(function(d){ return '<td'+(d===td?' class="td"':'')+'>'+by[d].filter(function(x){ return x.s.t.slice(0,2)===h; }).map(function(x){ return card(x,d); }).join('')+'</td>'; }).join('')+'</tr>'; }).join('')+'</tbody></table>';
+    } else {
+      if(dsel===null) dsel=td;
+      html+='<div class="tk-days">'+ORDER.map(function(d){ return '<button type="button" data-d="'+d+'" aria-pressed="'+(d===dsel)+'"'+(d===td?' class="td"':'')+'>'+DAYS[d]+'<small>'+(by[d].length||'—')+'</small></button>'; }).join('')+'</div><h3 class="tk-dh">'+DAYS[dsel]+(dsel===td?' <span class="pill warn">اليوم</span>':'')+'<small>'+cnt(by[dsel].length)+'</small></h3><div class="tk-l">'+(by[dsel].map(function(x){ return card(x,dsel); }).join('')||'<div class="empty">لا حصص في هذا اليوم.</div>')+'</div>';
+    }
     body.innerHTML=html+'</div>';
-    body.querySelector('#tt-gf').onchange=function(){ gf=this.value; render(); };
+    body.querySelectorAll('.tk-ch').forEach(function(b){ b.onclick=function(){ gf=gf===b.dataset.gr?'':b.dataset.gr; render(); }; });
+    body.querySelectorAll('.tk-days button').forEach(function(b){ b.onclick=function(){ dsel=+b.dataset.d; render(); }; });
+    var pr=body.querySelector('.tk-days [aria-pressed="true"]'); if(pr) pr.parentNode.scrollLeft=pr.offsetLeft-(pr.parentNode.clientWidth-pr.offsetWidth)/2;
+    if(owner) body.querySelectorAll('.tk[data-g]').forEach(function(b){ b.onclick=function(){ openG=b.dataset.g; tab='groups'; msg=''; render(); }; });
+    body.querySelector('#tt-tf').onchange=function(){ tf=this.value; render(); };
     var qi=body.querySelector('#tt-q'), res=body.querySelector('#tt-res'), days=body.querySelector('#tt-days');
     function nz(x){ return String(x||'').replace(/[\u064B-\u0652\u0640]/g,'').replace(/[إأآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').toLowerCase().trim(); }
     function srt(g){ return (g.slots||[]).slice().sort(function(a,b){ return ORDER.indexOf(a.d)-ORDER.indexOf(b.d)||a.t.localeCompare(b.t); }); }
@@ -1038,7 +1053,7 @@ function openTimetable(){
       var found=list.filter(function(g){ var hay=nz(gname(g.grade)+' '+g.subject+' '+tname(g.teacher_id)+' '+(g.note||'')); return terms.every(function(t){ return hay.indexOf(t)>=0; }); });
       if(!found.length){ res.innerHTML='<div class="empty">لا توجد مجموعة فعّالة بهذا الاسم.</div>'; return; }
       res.innerHTML='<div class="row"><button class="btn sm" type="button" id="tt-copy">نسخ للواتساب</button></div>'+found.map(function(g){
-        return '<div class="slot"><span><b>'+esc(gname(g.grade))+'</b> — '+esc(g.subject)+'</span><small>'+(tname(g.teacher_id)?esc(tname(g.teacher_id))+' · ':'')+'</small><div>'+(lines(g).map(function(l){ return '<div dir="rtl"><b>'+esc(l)+'</b></div>'; }).join('')||'<span class="sub">لا مواعيد مسجّلة</span>')+'</div></div>'; }).join('');
+        return '<div class="tk-r"><span class="tk-ch gc'+g.grade+'">'+esc(gname(g.grade))+'</span><div class="tk-rn"><b>'+esc(g.subject)+'</b><small>'+esc(tname(g.teacher_id))+'</small></div><div class="tk-rs">'+(srt(g).map(function(x){ return '<span class="tk-s">'+DAYS[x.d]+' '+x.t+' <i>إلى</i> '+endOf(x.t,x.m)+'</span>'; }).join('')||'<span class="sub">لا مواعيد مسجّلة</span>')+'</div></div>'; }).join('');
       res.querySelector('#tt-copy').onclick=function(){
         var txt=found.map(function(g){ return gname(g.grade)+' — '+g.subject+(tname(g.teacher_id)?' ('+tname(g.teacher_id)+')':'')+':\n'+(lines(g).join('\n')||'—'); }).join('\n\n');
         try{ navigator.clipboard.writeText(txt).then(function(){ say('تم النسخ، الصقه في واتساب.','ok'); },function(){ say('تعذّر النسخ.','bad'); }); }catch(e){ say('تعذّر النسخ.','bad'); }
@@ -1059,7 +1074,7 @@ function openTimetable(){
     var list=(window.NOON_GROUPS||[]).filter(function(g){ return !gf||String(g.grade)===gf; });
     var html='<div class="filters frm"><label>الصف<select id="tt-gf">'+gradeOpts(gf,true)+'</select></label>'+(owner?'<button class="btn sm primary" type="button" id="gp-new">+ مجموعة</button>':'')+'</div><div id="gp-form"></div>'+
       '<table class="imp"><thead><tr><th>الصف</th><th>المادة</th><th>المعلم</th><th>المواعيد</th><th>الحالة</th>'+(owner?'<th></th>':'')+'</tr></thead><tbody>'+
-      (list.length?list.map(function(g){ return '<tr data-id="'+esc(g.id)+'"><td>'+esc(gname(g.grade))+'</td><td><b>'+esc(g.subject)+'</b>'+(g.note?'<div class="sub">'+esc(g.note)+'</div>':'')+'</td><td>'+esc(tname(g.teacher_id)||'—')+'</td><td>'+esc(slotsText(g)||'—')+'</td><td>'+(g.active?'<span class="pill ok">فعّالة</span>':'<span class="pill mute">متوقفة</span>')+'</td>'+(owner?'<td class="nw"><button class="btn sm gp-edit" type="button">تعديل</button> <button class="btn sm gp-rm" type="button">حذف</button></td>':'')+'</tr>'; }).join(''):'<tr><td colspan="6" class="empty">لا مجموعات.</td></tr>')+'</tbody></table>';
+      (list.length?list.map(function(g){ return '<tr data-id="'+esc(g.id)+'"><td><span class="tk-ch gc'+g.grade+'">'+esc(gname(g.grade))+'</span></td><td><b>'+esc(g.subject)+'</b>'+(g.note?'<div class="sub">'+esc(g.note)+'</div>':'')+'</td><td>'+esc(tname(g.teacher_id)||'—')+'</td><td><div class="tk-rs">'+((g.slots||[]).slice().sort(function(a,b){ return ORDER.indexOf(a.d)-ORDER.indexOf(b.d)||a.t.localeCompare(b.t); }).map(function(x){ return '<span class="tk-s">'+DAYS[x.d]+' <bdi dir="ltr">'+x.t+'</bdi></span>'; }).join('')||'—')+'</div></td><td>'+(g.active?'<span class="pill ok">فعّالة</span>':'<span class="pill mute">متوقفة</span>')+'</td>'+(owner?'<td class="nw"><button class="btn sm gp-edit" type="button">تعديل</button> <button class="btn sm gp-rm" type="button">حذف</button></td>':'')+'</tr>'; }).join(''):'<tr><td colspan="6" class="empty">لا مجموعات.</td></tr>')+'</tbody></table>';
     body.innerHTML=html; body.querySelector('#tt-gf').onchange=function(){ gf=this.value; render(); };
     if(!owner) return;
     var box=body.querySelector('#gp-form');
@@ -1089,6 +1104,7 @@ function openTimetable(){
       box.scrollIntoView({block:'nearest'});
     }
     body.querySelector('#gp-new').onclick=function(){ form(null); };
+    if(openG){ var og=(window.NOON_GROUPS||[]).filter(function(x){ return x.id===openG; })[0]; openG=null; if(og) form(og); }
     body.querySelectorAll('tr[data-id]').forEach(function(tr){ var g=(window.NOON_GROUPS||[]).filter(function(x){return x.id===tr.dataset.id;})[0];
       tr.querySelector('.gp-edit').onclick=function(){ form(g); };
       tr.querySelector('.gp-rm').onclick=async function(){ if(!confirm('حذف مجموعة «'+g.subject+'»؟')) return; try{ await w('DELETE','/rest/v1/groups?id=eq.'+g.id); await loadPlan(); msg='تم حذف المجموعة.'; msgCls='ok'; render(); }catch(e){ say(e&&e.code==='23503'?'لا يمكن حذف مجموعة لها حضور مسجّل أو طلاب مرتبطون بها. غيّر حالتها إلى «متوقفة» بدل الحذف.':adminErr(e),'bad'); } }; });
@@ -1104,6 +1120,7 @@ function openTimetable(){
         await loadPlan(); before=inp.value; inp.classList.add('saved'); setTimeout(function(){ inp.classList.remove('saved'); },900); say('تم حفظ السعر.','ok'); }
       catch(e){ inp.value=before; say(e&&e.message==='bad'?'اكتب رقماً صحيحاً.':adminErr(e),'bad'); } }; });
   }
+  if(window.ResizeObserver) new ResizeObserver(function(){ var b=bd.querySelector('#tt-body'); if(tab==='week'&&wide!==null&&b&&b.clientWidth&&(b.clientWidth>=840)!==wide) render(); }).observe(bd);
   bd.innerHTML='جارٍ التحميل…'; refresh().then(render);
 }
 
@@ -3491,6 +3508,47 @@ html #d-head h2 .th-av{border-color:#F28C1F;box-shadow:0 6px 14px rgba(240,130,2
 ::selection{background:rgba(76,146,255,.4)}
 html .yb.out span{background:linear-gradient(90deg,#FFB65C,#F28C1F)}
 html label>input[type="checkbox"]{margin-inline-end:7px}html label.vip-chk>input[type="checkbox"]{margin:0}
+
+/* ===== weekly timetable: days across, hours down, one colour per grade ===== */
+.gc1{--ga:#0D8455;--gb:#045236}.gc2{--ga:#1C7FC4;--gb:#0C4678}.gc3{--ga:#C9650E;--gb:#8F3E08}.gc4{--ga:#8E44C9;--gb:#561F85}.gc5{--ga:#0C7A97;--gb:#074A66}.gc6{--ga:#C43A7C;--gb:#7A1B4A}.gc7{--ga:#2563E8;--gb:#0F338F}.gc8{--ga:#7D3FE0;--gb:#4A1A9E}.gc9{--ga:#0B8A7B;--gb:#04524C}.gc10{--ga:#C9620C;--gb:#8B3B07}.gc11{--ga:#4C57C9;--gb:#2A3183}.gc12{--ga:#C9344A;--gb:#7D1526}
+.tk-bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin:14px 0}
+.tk-chips{display:flex;flex-wrap:wrap;gap:8px}
+.tk-ch{display:inline-block;padding:.38em 1.05em;border-radius:11px;border:2px solid transparent;color:#fff;font:700 14.5px/1.5 var(--font);white-space:nowrap;background:linear-gradient(150deg,var(--ga,#3F5FC9),var(--gb,#1B2F86))}
+button.tk-ch{cursor:pointer;transition:transform .18s ease,opacity .18s ease}button.tk-ch:hover{transform:translateY(-2px)}
+button.tk-ch[aria-pressed="true"]{border-color:#FFB65C;box-shadow:0 0 0 3px rgba(242,140,31,.35)}
+.tk-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.tk-tools select{width:auto;max-width:210px}.tk-tools input{width:220px}
+.tk-w{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:6px;margin:0 -6px}
+.tk-w th,.tk-w td{border:0;vertical-align:top}
+.tk-w thead th{padding:9px 6px;border-radius:14px;text-align:center;font:800 17px/1.35 var(--display);color:#fff;background:linear-gradient(150deg,#24439F,#13246C)}
+.tk-w thead th small{display:block;font:600 12.5px/1.5 var(--font);color:#C9D6FF}
+.tk-w thead th.td{background:linear-gradient(150deg,#FFA43A,#E67A12);color:#1C0E00}.tk-w thead th.td small{color:#3A1D00}
+.tk-w .tk-h{width:74px}.tk-w tbody th.tk-h{padding:12px 4px;border-radius:12px;text-align:center;font:800 16px/1.3 var(--font);color:var(--fg);background:var(--surface2)}
+.tk-w tbody td{padding:0;height:58px;border-radius:14px;background:color-mix(in srgb,var(--surface2) 45%,transparent)}
+.tk-w tbody td.td{background:color-mix(in srgb,#F28C1F 17%,transparent)}
+.tk{display:flex;flex-direction:column;align-items:flex-start;gap:1px;width:100%;box-sizing:border-box;margin:0 0 6px;padding:9px 12px;border:1px solid rgba(255,255,255,.24);border-radius:14px;color:#fff;text-align:start;font-family:var(--font);background:linear-gradient(155deg,var(--ga),var(--gb));box-shadow:0 5px 12px rgba(8,20,70,.24)}
+.tk:last-child{margin-bottom:0}button.tk{cursor:pointer;transition:transform .2s ease,box-shadow .2s ease}button.tk:hover{transform:translateY(-3px);box-shadow:0 10px 20px rgba(8,20,70,.36)}
+.tk:focus-visible,.tk-ch:focus-visible,.tk-days button:focus-visible{outline:3px solid #FFB65C;outline-offset:2px}
+.tk b{font-size:16.5px;font-weight:800;line-height:1.4;overflow-wrap:anywhere}.tk-g{font-size:14px;font-weight:600}.tk small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;opacity:.92}
+.tk-t{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;opacity:.96}.tk-t em{font-style:normal;font-size:12px;padding:0 .7em;border-radius:7px;background:#FFB65C;color:#2A1200}
+.tk.live{border:2px solid #FFB65C;box-shadow:0 0 0 3px rgba(242,140,31,.35)}
+.tk-days{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 8px;scrollbar-width:none}.tk-days::-webkit-scrollbar{display:none}
+.tk-days button{flex:1 0 auto;min-width:68px;padding:8px 10px;border-radius:14px;border:1px solid var(--line);background:var(--surface2);color:var(--fg);font:700 15px/1.4 var(--font);cursor:pointer}
+.tk-days small{display:block;font-size:13px;font-weight:600;opacity:.85}.tk-days .td{border-color:#F28C1F}
+.tk-days button[aria-pressed="true"]{background:linear-gradient(150deg,#FFA43A,#E67A12);color:#1C0E00;border-color:transparent;box-shadow:0 6px 14px rgba(240,130,30,.35)}
+.tk-dh{display:flex;align-items:center;gap:10px;margin:10px 0;font:800 20px/1.4 var(--display)}.tk-dh small{margin-inline-start:auto;font:600 14px var(--font);color:var(--muted)}
+.tk-l{display:grid;gap:10px}.tk-l .tk{margin:0;display:grid;grid-template-columns:auto 1fr;column-gap:14px;align-items:center;padding:13px 15px}
+.tk-l .tk-t{grid-row:1/4;flex-direction:column;gap:4px;padding-inline-end:14px;border-inline-end:1px solid rgba(255,255,255,.35);align-self:stretch;justify-content:center;font-size:15px}.tk-l .tk b{font-size:18px}.tk-l .tk>*:not(.tk-t){grid-column:2}
+.tk-r{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:0 0 10px;padding:12px 14px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(150deg,var(--row),var(--row2))}
+.tk-rn{min-width:150px}.tk-rn b{display:block;font-size:17px}.tk-rn small{color:var(--muted)}
+.tk-rs{display:flex;flex-wrap:wrap;gap:6px}.tk-s{padding:.22em .8em;border-radius:9px;background:var(--surface2);border:1px solid var(--line);font-size:14px;font-weight:600;white-space:nowrap}
+@media (max-width:760px){.tk-chips{flex-wrap:nowrap;overflow-x:auto;padding:4px 3px;margin:0 -3px;scrollbar-width:none;max-width:100%}.tk-ch{flex:none}.tk-tools{width:100%}.tk-tools select,.tk-tools input{flex:1 1 45%;width:auto;min-width:0;max-width:none}.tk-tools .btn{flex:1 1 100%}.tk-bar>*{min-width:0;max-width:100%}}
+.tk-w tbody td.td{background:color-mix(in srgb,#4C86FF 30%,transparent)}
+.tk-t i,.tk-s i{font-style:normal;font-weight:500;font-size:.92em;opacity:.85}
+#tt-res .row{margin:0 0 10px}
+html .gs-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 8px}html .gs-row select.gs-d{width:170px;flex:none}html .gs-row input{width:110px;flex:none}
+html .gp-f{margin:10px 0 18px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--surface2)}
+@media (max-width:640px){html .gs-row select.gs-d{width:auto;flex:1 1 34%}html .gs-row input{width:auto;flex:1 1 20%;min-width:0}}
+.tk-l .tk-t span{text-align:center;line-height:1.55}.tk-l .tk-t i{display:block}
 </style>
 
 <div id="app" dir="rtl" lang="ar">
