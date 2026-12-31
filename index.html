@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="noon-build" content="25-eb692595"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="noon-build" content="26-9563aa3b"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#0A1540"><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="مركز نون">
 <style>html,body{margin:0}[hidden]{display:none!important}</style>
@@ -3361,6 +3361,37 @@ html .banner{gap:6px}html .banner .bn{padding:7px 16px;border-radius:13px;font-s
 @media (max-width:1000px){.ry-q{flex:none}}
 html .tt-day.today{background:var(--accent-soft)}
 html .ry-top .stat:last-child:nth-child(5){grid-column:span 2}
+/* figure tiles */
+html .ryts.ryts{display:flex!important;flex-wrap:wrap;gap:12px;margin:14px 0}
+html .ryts .ryt.ryt{--k:4;flex:none;box-sizing:border-box;width:calc((100% - (var(--k) - 1)*12px)/var(--k));min-width:0;min-height:104px;position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:6px;text-align:start;
+ padding:14px 16px 22px!important;padding-inline-end:66px!important;border:1px solid rgba(255,255,255,.3)!important;border-radius:18px!important;color:#fff;opacity:1;transition:transform .26s cubic-bezier(.2,.8,.2,1),box-shadow .26s}
+html .ryts .ryt.ryt:hover{transform:translateY(-4px)}
+html .ryts .ryt.ryt .l,html .ryts .ryt.ryt .stat-l,html .ryts .ryt.ryt .stat-l small{color:#fff;font-size:13.5px;font-weight:600;line-height:1.45;order:0}
+html .ryts .ryt.ryt b,html .ryts .ryt.ryt b *,html .ryts .ryt.ryt .stat-n,html .ryts .ryt.ryt .stat-n *{color:#fff!important}
+html .ryts .ryt.ryt>b,html .ryts .ryt.ryt .stat-n{font-size:25px;line-height:1.15;font-weight:800;overflow-wrap:anywhere;order:1}
+html .ryts .ryt.ryt>b small,html .ryts .ryt.ryt .stat-n small{font-size:14px;font-weight:600}
+html .ryts .ryt.ryt>b~.l{order:2;font-size:12.5px}
+html .ryts .ryt .ryt-i{position:absolute;inset-inline-end:14px;top:50%;margin-top:-26px;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;color:#fff;background:rgba(255,255,255,.17);box-shadow:inset 0 0 0 1px rgba(255,255,255,.32);transition:transform .3s}
+html .ryts .ryt:hover .ryt-i{transform:scale(1.12)}
+html .ryts .ryt.ryt::before{display:none!important}
+html .ryts .ryt.ryt::after{display:block!important;content:"";position:absolute;inset-inline:0;bottom:0;top:auto;width:auto;height:22px;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 40' preserveAspectRatio='none'%3E%3Cpath d='M0 40V28C40 34 60 12 100 22S160 6 200 4V40Z' fill='%23fff' fill-opacity='.16'/%3E%3Cpath d='M0 28C40 34 60 12 100 22S160 6 200 4' fill='none' stroke='%23fff' stroke-opacity='.55' stroke-width='2' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat}
+html .ryts .ryt.ryt-blue{background:linear-gradient(160deg,#2160E0,#0B2A85)!important;box-shadow:0 8px 20px rgba(20,70,210,.32)!important}
+html .ryts .ryt.ryt-green{background:linear-gradient(160deg,#0D8455,#045236)!important;box-shadow:0 8px 20px rgba(5,110,70,.32)!important}
+html .ryts .ryt.ryt-red{background:linear-gradient(160deg,#C9344A,#7D1526)!important;box-shadow:0 8px 20px rgba(180,30,60,.32)!important}
+html .ryts .ryt.ryt-amber{background:linear-gradient(160deg,#BC5C0B,#8A3B07)!important;box-shadow:0 8px 20px rgba(200,100,20,.32)!important}
+html .ryts .ryt.ryt-violet{background:linear-gradient(160deg,#7D3FE0,#4A1A9E)!important;box-shadow:0 8px 20px rgba(90,40,190,.32)!important}
+html .ryts .ryt.ryt-teal{background:linear-gradient(160deg,#0C7A97,#074A66)!important;box-shadow:0 8px 20px rgba(10,110,150,.32)!important}
+html .ryts .ryt.ryt-net{background:radial-gradient(120% 160% at 100% 0,#2A53BE,#0E1B55 55%,#0A1238)!important;border-color:rgba(255,170,80,.75)!important;box-shadow:0 10px 24px rgba(8,18,60,.4)!important}
+html .ryts .ryt.ryt-net .ryt-i{background:linear-gradient(150deg,#FFA43A,#DE6F0A);color:#2A1200;box-shadow:0 6px 16px rgba(240,130,20,.45)}
+html .ryts .ryt.ryt-net.ryt-red{background:linear-gradient(160deg,#C9344A,#7D1526)!important}
+html .ryts .ryt.ryt-w{min-height:96px}html .ryts .ryt.ryt-w>b{font-size:32px}html .ryts .ryt.ryt-w .l{font-size:15px}
+html .ryts.sm .ryt.ryt{min-height:84px;padding:10px 13px 16px!important;padding-inline-end:52px!important;border-radius:15px!important}
+html .ryts.sm .ryt.ryt>b{font-size:20px}html .ryts.sm .ryt .ryt-i{width:34px;height:34px;margin-top:-21px;inset-inline-end:11px}html .ryts.sm .ryt .ryt-i svg{width:18px;height:18px}
+@media (max-width:640px){
+  html .ryts.ryts{gap:9px}html .ryts .ryt.ryt{width:calc((100% - (var(--k) - 1)*9px)/var(--k));min-height:98px;padding:11px 12px 20px!important;padding-inline-end:12px!important}
+  html .ryts .ryt .ryt-i,html .ryts.sm .ryt .ryt-i{display:none}html .ryts .ryt.ryt-w .ryt-i{display:grid}html .ryts .ryt.ryt>b,html .ryts .ryt.ryt .stat-n{font-size:21px}html .ryts .ryt.ryt-w>b{font-size:28px}
+}
+@media print{html .ryts .ryt.ryt{color:#000;background:#fff!important;box-shadow:none!important;border:1px solid #999!important}html .ryts .ryt.ryt *{color:#000!important}html .ryts .ryt .ryt-i,html .ryts .ryt.ryt::after{display:none!important}}
 </style>
 
 <div id="app" dir="rtl" lang="ar">
@@ -8115,6 +8146,40 @@ document.addEventListener('focusin',function(e){ var h=e.target.closest?e.target
   var _rd=renderDash; renderDash=function(){ _rd.apply(this,arguments); try{ if(allLoaded()&&rySkeleton()){ ryChart(); rySide(); ryLoad(); } }catch(e){ if(window.console) console.error(e); } };
   var pl=document.getElementById('noon-pill'); if(pl&&window.MutationObserver) new MutationObserver(function(){ try{ rySys(); }catch(e){} }).observe(pl,{attributes:true,attributeFilter:['data-state']});
 })();
+
+/* figures in every window and in the monthly report: coloured tiles like the home page */
+var RYT=[
+  [/صافي|فائض|المتوقع في الدرج|المتبقي له/,'net','trend'],[/توزيع|نصيب/,'violet','users'],[/احتياطي/,'teal','safe'],
+  [/لم تُطابَق|مستحق/,'amber','clock'],[/مطابَقة/,'green','check'],[/حوالات|المصرف/,'blue','bank'],[/المعلمين|معلم/,'teal','cap'],
+  [/حالة الراتب/,'teal','check'],[/رواتب|الراتب/,'violet','users'],[/السلف|سلف/,'amber','out'],[/سحب|أخذه شركاء/,'violet','out'],[/المصروفات|المصاريف|مصروفات|الالتزامات|صُرف/,'red','out'],
+  [/نقداً|نقدي/,'green','cash'],[/المحصّل|دخل|الدخل/,'green','in'],[/الباقي/,'teal','safe'],[/متبق/,'violet','card'],[/الخزينة|الدرج/,'teal','safe'],[/إيداعات/,'blue','in'],
+  [/طلاب/,'blue','users'],[/ينتهي/,'amber','clock'],[/عدد|حصص/,'violet','card']];
+var RYP={
+  trend:'M3 17l6-6 4 4 8-8M15 7h6v6',users:'M9 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.3a3.5 3.5 0 010 6.4M18 14.4c2.2.8 3.5 2.8 3.5 5.6',
+  safe:'M4 4h16v15H4zM7 19v2M17 19v2M12 8a3.5 3.5 0 100 7 3.5 3.5 0 000-7zM12 8v2',clock:'M12 3a9 9 0 100 18 9 9 0 000-18zM12 7v5l3.5 2',check:'M12 3a9 9 0 100 18 9 9 0 000-18zM8 12.2l2.8 2.8L16 9.5',
+  bank:'M3 9.5L12 4l9 5.5zM5.5 10v7M10 10v7M14 10v7M18.5 10v7M3 20h18',cap:'M2 9l10-5 10 5-10 5zM6 11.2V16c0 1.4 2.7 2.8 6 2.8s6-1.4 6-2.8v-4.8M22 9v5',
+  out:'M12 20V8M7 12.5L12 7.5l5 5M4 4h16',"in":'M12 4v12M7 11.5l5 5 5-5M4 20h16',cash:'M2.5 6h19v12h-19zM12 9a3 3 0 100 6 3 3 0 000-6z',card:'M3 5.5h18v13H3zM3 10h18M7 15h4'};
+function ryTile(el,i){
+  var l=el.querySelector('.l,.stat-l'); if(!l) return; var s=l.textContent, t=null, k; for(k=0;k<RYT.length;k++) if(RYT[k][0].test(s)){ t=RYT[k]; break; }
+  t=t||[0,['blue','teal','violet','amber'][i%4],'card']; var col=el.querySelector('b.bad')?'red':t[1];
+  el.classList.add('ryt','ryt-'+col); if(el.classList.contains('big')) el.classList.add('ryt-net');
+  var ic=document.createElement('span'); ic.className='ryt-i'; ic.setAttribute('aria-hidden','true'); ic.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="'+RYP[t[2]]+'"/></svg>'; el.appendChild(ic);
+}
+function ryFit(box){   // full rows only: 7 tiles become 4 + 3, never 6 + 1
+  var w=box.clientWidth; if(!w) return; var it=[].filter.call(box.children,function(x){ return x.classList.contains('ryt'); }), n=it.length; if(!n) return;
+  var min=box.classList.contains('sm')?165:205, mx=w<560?2:Math.max(2,Math.floor((w+12)/(min+12))), last=it[n-1].classList.contains('big')&&n>2, m=last?n-1:n, i=0;
+  if(w<300) mx=1; var rows=Math.ceil(m/mx);
+  for(var r=0;r<rows;r++){ var c=Math.ceil((m-i)/(rows-r)); for(var j=0;j<c;j++) it[i++].style.setProperty('--k',c); }
+  if(last){ it[n-1].style.setProperty('--k',1); it[n-1].classList.add('ryt-w'); }
+}
+var ryRO=window.ResizeObserver?new ResizeObserver(function(l){ l.forEach(function(e){ ryFit(e.target); }); }):null;
+function ryTiles(){
+  [].forEach.call(document.querySelectorAll('.cards:not(.ryts),.stats:not(.ryts)'),function(b){
+    if(b.closest('.ry-top')||b.id==='stats') return; b.classList.add('ryts');
+    [].forEach.call(b.children,function(c,i){ if(c.matches('.card:not(.emp),.stat')) ryTile(c,i); }); ryFit(b); if(ryRO) ryRO.observe(b);
+  });
+}
+if(window.MutationObserver) new MutationObserver(function(l){ for(var i=0;i<l.length;i++) if(l[i].addedNodes.length){ ryTiles(); return; } }).observe(document.body,{childList:true,subtree:true});
 
 
 window.__app={buildBackup:buildBackup,downloadBackup:downloadBackup,buildPdf:buildPdf};
