@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="noon-build" content="35-19ade4b4"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="noon-build" content="36-81853394"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#0A1540"><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="مركز نون">
 <style>html,body{margin:0}[hidden]{display:none!important}</style>
@@ -999,7 +999,7 @@ window.NOON_CLASHGATE=clashGate;
 window.NOON_SESSIONS_ON=sessionsOn;
 function openTimetable(){
   var owner=window.CLOUD.role==='owner';
-  var sh=modalShell('الجدول والأسعار',true,'noon-nav-tt'), bd=sh.bd, tab='week', gf='', tf='', qv='', msg='', msgCls='', editing=null, c=cur(), dsel=null, openG=null, wide=null;
+  var sh=modalShell('الجدول والأسعار',true,'noon-nav-tt'), bd=sh.bd, tab='week', gf='', tf='', qv='', msg='', msgCls='', editing=null, c=cur(), dsel=null, openG=null, wide=null, showOff=false;
   var G=window.NOON_GRADES, DAYS=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'], ORDER=[6,0,1,2,3,4,5];
   function endOf(t,m){ var x=(+t.slice(0,2))*60+(+t.slice(3,5))+Number(m); x=x%1440; return ('0'+Math.floor(x/60)).slice(-2)+':'+('0'+(x%60)).slice(-2); }
   function tname(id){ var t=(window.NOON_TEACHERS||[]).filter(function(x){return x.id===id;})[0]; return t?t.name:''; }
@@ -1071,11 +1071,14 @@ function openTimetable(){
   }
   function slotRow(s){ return '<div class="gs-row"><select class="gs-d">'+DAYS.map(function(n,i){ return '<option value="'+i+'"'+(s&&s.d===i?' selected':'')+'>'+n+'</option>'; }).join('')+'</select><input class="gs-t" data-fmt="time" inputmode="numeric" maxlength="5" placeholder="16:00" dir="ltr" autocomplete="off" value="'+esc(s?s.t:'')+'"><input class="gs-m" data-fmt="num" inputmode="numeric" maxlength="3" placeholder="دقيقة" dir="ltr" autocomplete="off" value="'+esc(s?s.m:'90')+'"><button type="button" class="btn sm gs-x">×</button></div>'; }
   function renderGroups(body){
-    var list=(window.NOON_GROUPS||[]).filter(function(g){ return !gf||String(g.grade)===gf; });
-    var html='<div class="filters frm"><label>الصف<select id="tt-gf">'+gradeOpts(gf,true)+'</select></label>'+(owner?'<button class="btn sm primary" type="button" id="gp-new">+ مجموعة</button>':'')+'</div><div id="gp-form"></div>'+
+    var list=(window.NOON_GROUPS||[]).filter(function(g){ return !gf||String(g.grade)===gf; }), off=list.filter(function(g){ return !g.active; }).length;
+    if(openG&&list.some(function(g){ return g.id===openG&&!g.active; })) showOff=true;
+    if(!showOff) list=list.filter(function(g){ return g.active; });
+    var html='<div class="filters frm"><label>الصف<select id="tt-gf">'+gradeOpts(gf,true)+'</select></label>'+(owner?'<button class="btn sm primary" type="button" id="gp-new">+ مجموعة</button>':'')+(off?'<button class="btn sm" type="button" id="gp-off">'+(showOff?'إخفاء المتوقفة':'إظهار المتوقفة ('+off+')')+'</button>':'')+'</div><div id="gp-form"></div>'+
       '<table class="imp"><thead><tr><th>الصف</th><th>المادة</th><th>المعلم</th><th>المواعيد</th><th>الحالة</th>'+(owner?'<th></th>':'')+'</tr></thead><tbody>'+
       (list.length?list.map(function(g){ return '<tr data-id="'+esc(g.id)+'"><td><span class="tk-ch gc'+g.grade+'">'+esc(gname(g.grade))+'</span></td><td><b>'+esc(g.subject)+'</b>'+(g.note?'<div class="sub">'+esc(g.note)+'</div>':'')+'</td><td>'+esc(tname(g.teacher_id)||'—')+'</td><td><div class="tk-rs">'+((g.slots||[]).slice().sort(function(a,b){ return ORDER.indexOf(a.d)-ORDER.indexOf(b.d)||a.t.localeCompare(b.t); }).map(function(x){ return '<span class="tk-s">'+DAYS[x.d]+' <bdi dir="ltr">'+x.t+'</bdi></span>'; }).join('')||'—')+'</div></td><td>'+(g.active?'<span class="pill ok">فعّالة</span>':'<span class="pill mute">متوقفة</span>')+'</td>'+(owner?'<td class="nw"><button class="btn sm gp-edit" type="button">تعديل</button> <button class="btn sm gp-rm" type="button">حذف</button></td>':'')+'</tr>'; }).join(''):'<tr><td colspan="6" class="empty">لا مجموعات.</td></tr>')+'</tbody></table>';
     body.innerHTML=html; body.querySelector('#tt-gf').onchange=function(){ gf=this.value; render(); };
+    var ob=body.querySelector('#gp-off'); if(ob) ob.onclick=function(){ showOff=!showOff; msg=''; render(); };
     if(!owner) return;
     var box=body.querySelector('#gp-form');
     function form(g){
@@ -1107,7 +1110,17 @@ function openTimetable(){
     if(openG){ var og=(window.NOON_GROUPS||[]).filter(function(x){ return x.id===openG; })[0]; openG=null; if(og) form(og); }
     body.querySelectorAll('tr[data-id]').forEach(function(tr){ var g=(window.NOON_GROUPS||[]).filter(function(x){return x.id===tr.dataset.id;})[0];
       tr.querySelector('.gp-edit').onclick=function(){ form(g); };
-      tr.querySelector('.gp-rm').onclick=async function(){ if(!confirm('حذف مجموعة «'+g.subject+'»؟')) return; try{ await w('DELETE','/rest/v1/groups?id=eq.'+g.id); await loadPlan(); msg='تم حذف المجموعة.'; msgCls='ok'; render(); }catch(e){ say(e&&e.code==='23503'?'لا يمكن حذف مجموعة لها حضور مسجّل أو طلاب مرتبطون بها. غيّر حالتها إلى «متوقفة» بدل الحذف.':adminErr(e),'bad'); } }; });
+      tr.querySelector('.gp-rm').onclick=async function(){ if(!confirm('حذف مجموعة «'+g.subject+'»؟')) return; try{ await w('DELETE','/rest/v1/groups?id=eq.'+g.id); await loadPlan(); msg='تم حذف المجموعة.'; msgCls='ok'; render(); }catch(e){ if(e&&e.code==='23503') stopRow(tr,g); else say(adminErr(e),'bad'); } }; });
+    /* a group with a history cannot be deleted: say why, right under it, and offer to stop it */
+    function stopRow(tr,g){
+      body.querySelectorAll('.gp-why').forEach(function(x){ x.remove(); });
+      var n=(window.NOON_SG||[]).filter(function(x){ return x.group_id===g.id; }).length, q=document.createElement('tr'); q.className='gp-why';
+      q.innerHTML='<td colspan="6"><div class="gp-w"><div><b>لا يمكن حذف «'+esc(g.subject)+' — '+esc(gname(g.grade))+'»</b><span>لها حصص أو حضور أو طلاب مسجّلون، وحذفها يضيّع السجل وحساب المعلم.'+(n?' اشتراكات مرتبطة بها (حالية وسابقة): '+n+'.':'')+(g.active?' أوقفها بدل الحذف: تختفي من الجدول ومن «حصص اليوم»، ويبقى سجلها محفوظاً، ويمكن إعادتها متى شئت.':' وهي متوقفة أصلاً، فلا تظهر في الجدول.')+'</span></div>'+(g.active?'<button class="btn sm primary gp-stop" type="button">إيقاف المجموعة</button>':'')+'<button class="btn sm gp-no" type="button">إغلاق</button></div></td>';
+      tr.parentNode.insertBefore(q,tr.nextSibling); say('');
+      q.querySelector('.gp-no').onclick=function(){ q.remove(); };
+      var b=q.querySelector('.gp-stop'); if(b) b.onclick=async function(){ b.disabled=true; try{ await w('PATCH','/rest/v1/groups?id=eq.'+g.id,{active:false}); await loadPlan(); msg='أُوقفت مجموعة «'+g.subject+' — '+gname(g.grade)+'».'; msgCls='ok'; render(); }catch(e){ say(adminErr(e),'bad'); b.disabled=false; } };
+      q.scrollIntoView({block:'nearest',behavior:'smooth'});
+    }
   }
   function renderPrices(body){
     var P={}; (window.NOON_PRICES||[]).forEach(function(p){ P[p.grade+'|'+p.plan+'|'+p.subjects]=Number(p.price); });
@@ -3549,6 +3562,10 @@ html .gs-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 8
 html .gp-f{margin:10px 0 18px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--surface2)}
 @media (max-width:640px){html .gs-row select.gs-d{width:auto;flex:1 1 34%}html .gs-row input{width:auto;flex:1 1 20%;min-width:0}}
 .tk-l .tk-t span{text-align:center;line-height:1.55}.tk-l .tk-t i{display:block}
+.gp-w{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:13px 15px;border-radius:16px;border:1px solid #F28C1F;background:linear-gradient(150deg,#24439F,#13246C);color:#fff;white-space:normal}
+.gp-w>div{flex:1 1 320px;min-width:0}.gp-w b{display:block;font-size:16.5px;color:#FFC27A}.gp-w span{font-size:14.5px;line-height:1.75}
+html .noon-modal .gp-w .gp-stop{background:linear-gradient(150deg,#FFA43A,#E67A12);border-color:transparent;color:#2A1200}
+html .noon-modal .gp-w .gp-no{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.4);color:#fff}
 </style>
 
 <div id="app" dir="rtl" lang="ar">
