@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="noon-build" content="31-e1b62150"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="noon-build" content="32-ee9ed059"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#0A1540"><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="مركز نون">
 <style>html,body{margin:0}[hidden]{display:none!important}</style>
@@ -3200,7 +3200,7 @@ html .bnav button span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
   --bg:#0A1130; --bg2:#0D1639; --surface:#141F50; --surface2:#1B2863; --fg:#EAF0FF; --muted:#AFBEEC; --muted-strong:#C6D2F8; --line:#2C3D86;
   --accent:#8AAEFF; --accent-fg:#08102E; --accent-soft:#22357F;
   --side:#111E58; --side2:#080F2E; --side-fg:#E2E9FF; --side-dim:#A9B9EE; --side-active:#2747B3; --side-line:#223A93; --gold:#FF9D33; --gold2:#FFC27A;
-  --ok:#76E0B0; --ok-bg:#0F4232; --warn:#FFC777; --warn-bg:#4D3110; --crit:#FF9DAC; --crit-bg:#5A1A2B; --mute-bg:#26367A;
+  --ok:#76E0B0; --ok-bg:#0F4232; --warn:#FFC777; --warn-bg:#2B3478; --crit:#FF9DAC; --crit-bg:#5A1A2B; --mute-bg:#26367A;
   --overlay:rgba(2,5,20,.75); --shadow:none; --sh-1:none; --sh-2:0 14px 34px rgba(0,0,0,.45);
   --c-gold:#FFC277;--c-amber:#FFC277;--c-red:#FF9DAC;--c-rose:#DDA8FF;--c-green:#76E0B0;--c-teal:#7FDCF0;
   --row:#182459;--row2:#141F50;--row-hover:#26388A;--row-fg:#EAF0FF;--row-fg-hover:#FFC27A;--row-line:#2C3D86; color-scheme:dark;
@@ -3209,7 +3209,7 @@ html .bnav button span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
   --bg:#0A1130; --bg2:#0D1639; --surface:#141F50; --surface2:#1B2863; --fg:#EAF0FF; --muted:#AFBEEC; --muted-strong:#C6D2F8; --line:#2C3D86;
   --accent:#8AAEFF; --accent-fg:#08102E; --accent-soft:#22357F;
   --side:#111E58; --side2:#080F2E; --side-fg:#E2E9FF; --side-dim:#A9B9EE; --side-active:#2747B3; --side-line:#223A93; --gold:#FF9D33; --gold2:#FFC27A;
-  --ok:#76E0B0; --ok-bg:#0F4232; --warn:#FFC777; --warn-bg:#4D3110; --crit:#FF9DAC; --crit-bg:#5A1A2B; --mute-bg:#26367A;
+  --ok:#76E0B0; --ok-bg:#0F4232; --warn:#FFC777; --warn-bg:#2B3478; --crit:#FF9DAC; --crit-bg:#5A1A2B; --mute-bg:#26367A;
   --overlay:rgba(2,5,20,.75); --shadow:none; --sh-1:none; --sh-2:0 14px 34px rgba(0,0,0,.45);
   --c-gold:#FFC277;--c-amber:#FFC277;--c-red:#FF9DAC;--c-rose:#DDA8FF;--c-green:#76E0B0;--c-teal:#7FDCF0;
   --row:#182459;--row2:#141F50;--row-hover:#26388A;--row-fg:#EAF0FF;--row-fg-hover:#FFC27A;--row-line:#2C3D86; color-scheme:dark;
@@ -3438,6 +3438,35 @@ html #recent .rrow[data-sid]::before{display:none}
 .ry-av img{width:100%;height:100%;object-fit:cover;display:block}
 .ry-av:hover{transform:scale(1.1)}.ry-av:focus-visible{outline:3px solid #F28C1F;outline-offset:2px}
 html #recent .rrow[data-sid]{justify-content:flex-start}html #recent .rrow[data-sid]>div:not(.num){flex:1;min-width:0}html #recent .rrow[data-sid]>.num{flex:none}
+
+/* status pills: clear solid colours, no brown */
+html .pill{padding:.2em .95em;border-radius:10px;font-weight:700;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 2px 6px rgba(8,20,70,.18)}
+html .pill.ok{background:linear-gradient(150deg,#12875A,#056040);color:#fff}
+html .pill.warn{background:linear-gradient(150deg,#FFA43A,#EE8418);color:#2A1200}
+html .pill.crit,html .pill.bad{background:linear-gradient(150deg,#D43D54,#A01F36);color:#fff}
+html .pill.info{background:linear-gradient(150deg,#2F6BF0,#1743B4);color:#fff}
+html .pill.mute,html .pill:not(.ok):not(.warn):not(.crit):not(.bad):not(.info):not(.vip):not(.wa){background:linear-gradient(150deg,#5468B4,#3A4C94);color:#fff}
+html .pill a,html .pill small,html .pill .sub{color:inherit}
+html .em-days .pill .ed-rm{color:inherit}
+html .pill.wa{color:#0A4A30}
+/* attendance of the day: three counters and the day-off notice */
+.at-row{display:flex;gap:12px;flex:1 1 100%;min-width:0}
+.at-c{flex:1;min-width:0;display:flex;align-items:center;gap:13px;padding:12px 16px;border-radius:18px;color:#fff;border:1px solid rgba(255,255,255,.28);transition:transform .24s ease}
+.at-c:hover{transform:translateY(-3px)}
+.at-c span{display:flex;flex-direction:column-reverse;font-size:14.5px;font-weight:600;line-height:1.4}.at-c b{font-size:26px;line-height:1.15;font-weight:800}
+.at-c i{flex:none;width:44px;height:44px;border-radius:14px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.3)}
+.at-c.y{background:linear-gradient(150deg,#0D8455,#045236);box-shadow:0 8px 18px rgba(5,110,70,.3)}.at-c.n{background:linear-gradient(150deg,#C9344A,#7D1526);box-shadow:0 8px 18px rgba(180,30,60,.3)}.at-c.u{background:linear-gradient(150deg,#2160E0,#0B2A85);box-shadow:0 8px 18px rgba(20,70,210,.3)}
+.at-c.y i{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.500l4.500 4.500L19 7.500'/%3E%3C/svg%3E") center/22px no-repeat,rgba(255,255,255,.18)}
+.at-c.n i{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 7l10 10M17 7L7 17'/%3E%3C/svg%3E") center/22px no-repeat,rgba(255,255,255,.18)}
+.at-c.u i{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='8.500'/%3E%3Cpath d='M12 7.500V12l3 2'/%3E%3C/svg%3E") center/22px no-repeat,rgba(255,255,255,.18)}
+html .att-sum{gap:12px}
+html .att-sum .th-offnote,html .att-sum>.pill{flex:1 1 100%;box-sizing:border-box;display:flex;align-items:center;gap:12px;white-space:normal;padding:9px 14px;border-radius:16px;font-size:15px;font-weight:600;line-height:1.6;color:#EAF0FF;border:1px solid rgba(120,155,255,.38);background:radial-gradient(90% 220% at 100% 0,#2A53BE,#13256F 48%,#0D1848);box-shadow:0 8px 20px rgba(10,24,80,.26)}
+html .att-sum>.pill::before{content:"";flex:none;width:36px;height:36px;border-radius:12px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3.500' y='5' width='17' height='15' rx='3'/%3E%3Cpath d='M3.500 10h17M8 3v4M16 3v4M9.500 15h5'/%3E%3C/svg%3E") center/21px no-repeat,linear-gradient(150deg,#FFA43A,#DE6F0A)}
+html .att-sum>.pill.ok::before{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.500l4.500 4.500L19 7.500'/%3E%3C/svg%3E") center/21px no-repeat,linear-gradient(150deg,#17B877,#046B45)}
+@media (max-width:640px){.at-row{gap:8px}.at-c{padding:10px;gap:8px;border-radius:15px}.at-c i{width:32px;height:32px;border-radius:10px;background-size:17px,auto}.at-c b{font-size:21px}.at-c span{font-size:12.5px}}
+html #alerts .arow::before{border-radius:14px;box-shadow:0 5px 12px rgba(8,20,70,.24);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='%23fff'%3E%3Ccircle cx='16' cy='10.500' r='6'/%3E%3Cpath d='M5 27c0-5.200 4.900-8.500 11-8.500S27 21.800 27 27a1.500 1.500 0 0 1-1.500 1.500h-19A1.500 1.500 0 0 1 5 27z' opacity='.65'/%3E%3C/svg%3E") center/24px no-repeat,linear-gradient(150deg,#3F7BFF,#123FC0)!important}
+html #alerts .arow:has(.pill.warn)::before{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='%23fff'%3E%3Ccircle cx='16' cy='10.500' r='6'/%3E%3Cpath d='M5 27c0-5.200 4.900-8.500 11-8.500S27 21.800 27 27a1.500 1.500 0 0 1-1.500 1.500h-19A1.500 1.500 0 0 1 5 27z' opacity='.65'/%3E%3C/svg%3E") center/24px no-repeat,linear-gradient(150deg,#F0882A,#B04C03)!important}
+html #alerts .arow:has(.pill.crit)::before{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='%23fff'%3E%3Ccircle cx='16' cy='10.500' r='6'/%3E%3Cpath d='M5 27c0-5.200 4.900-8.500 11-8.500S27 21.800 27 27a1.500 1.500 0 0 1-1.500 1.500h-19A1.500 1.500 0 0 1 5 27z' opacity='.65'/%3E%3C/svg%3E") center/24px no-repeat,linear-gradient(150deg,#E5536A,#961F35)!important}
 </style>
 
 <div id="app" dir="rtl" lang="ar">
@@ -4807,7 +4836,7 @@ function renderAttDay(){
   var a=exp.filter(function(r){return markOf(d,r.st.id)==='a';}).length;
   var un=exp.length-p-a;
   $('#att-sum').innerHTML=
-    '<span class="pill ok">حاضر '+p+'</span><span class="pill crit">غائب '+a+'</span><span class="pill mute">لم يُسجَّل '+un+'</span>'+
+    '<div class="at-row"><div class="at-c y"><i aria-hidden="true"></i><span>حاضر <b>'+p+'</b></span></div><div class="at-c n"><i aria-hidden="true"></i><span>غائب <b>'+a+'</b></span></div><div class="at-c u"><i aria-hidden="true"></i><span>لم يُسجَّل <b>'+un+'</b></span></div></div>'+
     (future?'<span class="pill warn">تاريخ مستقبلي: لا يمكن تسجيل الحضور فيه</span>':'')+
     (un>0&&!future?'<button class="btn sm" type="button" data-act="att-absent-rest">اعتبار غير المسجلين غائبين</button>':'');
 
