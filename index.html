@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="noon-build" content="30-b05851d3"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="noon-build" content="31-e1b62150"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#0A1540"><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="مركز نون">
 <style>html,body{margin:0}[hidden]{display:none!important}</style>
@@ -3431,6 +3431,13 @@ html[data-theme="dark"] .ry-q button.ry-qb{background:linear-gradient(155deg,var
 @media (prefers-color-scheme:dark){html:not([data-theme="light"]) .ry-q button.ry-qb{background:linear-gradient(155deg,var(--dx),var(--dy))}}
 /* latest payments: the receipt mark was dark green on navy */
 html #recent .rrow::before{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='%23fff'%3E%3Cpath d='M8 3h16a2.500 2.500 0 0 1 2.500 2.500V28l-3.500-2.200-3.500 2.200-3.500-2.200-3.500 2.200L9 25.800 5.500 28V5.500A2.500 2.500 0 0 1 8 3z' opacity='.6'/%3E%3Cpath d='M11 9h10a1.300 1.300 0 0 1 0 2.600H11A1.300 1.300 0 0 1 11 9zM11 14.500h10a1.300 1.300 0 0 1 0 2.600H11a1.300 1.300 0 0 1 0-2.600z'/%3E%3C/svg%3E") center/20px no-repeat,linear-gradient(150deg,#17B877,#046B45)!important;box-shadow:0 5px 12px rgba(4,100,65,.3),inset 0 1px 0 rgba(255,255,255,.35)}
+/* student faces in the latest payments */
+html #recent .rrow[data-sid]::before{display:none}
+.ry-av{flex:none;width:46px;height:46px;padding:0;border:2px solid rgba(255,255,255,.55);border-radius:15px;overflow:hidden;display:grid;place-items:center;cursor:pointer;color:#fff;font:800 20px/1 var(--font);background:linear-gradient(150deg,var(--a,#3F7BFF),var(--b,#123FC0));box-shadow:0 5px 13px rgba(8,20,70,.28);transition:transform .22s ease}
+.ry-av.c1{--a:#17B877;--b:#046B45}.ry-av.c2{--a:#F0882A;--b:#B04C03}.ry-av.c3{--a:#A066FF;--b:#5A22BE}.ry-av.c4{--a:#18A2C4;--b:#075C7C}.ry-av.c5{--a:#E5536A;--b:#961F35}
+.ry-av img{width:100%;height:100%;object-fit:cover;display:block}
+.ry-av:hover{transform:scale(1.1)}.ry-av:focus-visible{outline:3px solid #F28C1F;outline-offset:2px}
+html #recent .rrow[data-sid]{justify-content:flex-start}html #recent .rrow[data-sid]>div:not(.num){flex:1;min-width:0}html #recent .rrow[data-sid]>.num{flex:none}
 </style>
 
 <div id="app" dir="rtl" lang="ar">
@@ -3957,7 +3964,7 @@ function renderDash(){
   var rec=S.payments.slice().sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:((b.at||0)-(a.at||0));}).slice(0,8);
   $('#recent').innerHTML=rec.length?rec.map(function(p){
     var r=D.byId[p.studentId];
-    return '<div class="rrow"><div><b>'+esc(r?r.st.name:'—')+'</b><div class="sub">'+fmtDate(p.date)+'</div></div><div class="num t-ok">'+esc(mny(p.amount))+'</div></div>';
+    return '<div class="rrow"'+(r?' data-sid="'+esc(r.st.id)+'"':'')+'><div><b>'+esc(r?r.st.name:'—')+'</b><div class="sub">'+fmtDate(p.date)+'</div></div><div class="num t-ok">'+esc(mny(p.amount))+'</div></div>';
   }).join(''):'<div class="empty">لا توجد دفعات مسجّلة بعد.</div>';
 }
 
@@ -8234,6 +8241,27 @@ function ryTiles(){
   });
 }
 if(window.MutationObserver) new MutationObserver(function(l){ for(var i=0;i<l.length;i++) if(l[i].addedNodes.length){ ryTiles(); return; } }).observe(document.body,{childList:true,subtree:true});
+
+/* latest payments: the student's photo, or his first letter on a colour of his own */
+var RYA={busy:{}};
+function ryFace(el){
+  var id=el.dataset.sid, d=PH.cache[id], b=el.querySelector('.ry-av'), nm=(el.querySelector('b')||{}).textContent||'', h=0, i;
+  if(!b){ b=document.createElement('button'); b.type='button'; b.className='ry-av'; b.dataset.act='open'; b.dataset.id=id; b.title='فتح ملف الطالب'; b.setAttribute('aria-label','فتح ملف '+nm); el.insertBefore(b,el.firstChild); }
+  for(i=0;i<id.length;i++) h=(h*31+id.charCodeAt(i))%997; b.className='ry-av c'+h%6+(d?' on':'');
+  if(d){ var im=b.querySelector('img'); if(!im){ b.textContent=''; im=document.createElement('img'); im.alt=''; b.appendChild(im); } if(im.src!==d) im.src=d; } else b.textContent=nm.trim().charAt(0);
+}
+function ryFaces(){
+  var l=[].slice.call(document.querySelectorAll('#recent .rrow[data-sid]')), need=[]; l.forEach(function(e){ var id=e.dataset.sid; ryFace(e); if(!Object.prototype.hasOwnProperty.call(PH.cache,id)&&!RYA.busy[id]){ RYA.busy[id]=1; need.push(id); } });
+  if(!need.length||!window.NOON_API) return;
+  window.NOON_API.http('GET','/rest/v1/student_photos?select=student_id,data&student_id=in.('+need.map(encodeURIComponent).join(',')+')').then(function(r){
+    var g={}; (Array.isArray(r.data)?r.data:[]).forEach(function(x){ g[x.student_id]=x.data; }); need.forEach(function(id){ delete RYA.busy[id]; if(!Object.prototype.hasOwnProperty.call(PH.cache,id)) PH.cache[id]=g[id]||null; });
+    [].forEach.call(document.querySelectorAll('#recent .rrow[data-sid]'),ryFace);
+  },function(){ need.forEach(function(id){ delete RYA.busy[id]; }); });
+}
+(function(){
+  var _d=renderDash; renderDash=function(){ _d.apply(this,arguments); try{ if(allLoaded()) ryFaces(); }catch(e){ if(window.console) console.error(e); } };
+  var _s=phSave; phSave=async function(){ var o=await _s.apply(this,arguments); try{ ryFaces(); }catch(e){} return o; };
+})();
 
 
 window.__app={buildBackup:buildBackup,downloadBackup:downloadBackup,buildPdf:buildPdf};
