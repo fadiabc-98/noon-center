@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="noon-build" content="28-69a93c2d"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="noon-build" content="29-1899adbe"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#0A1540"><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="مركز نون">
 <style>html,body{margin:0}[hidden]{display:none!important}</style>
@@ -3398,6 +3398,19 @@ html .ryts.sm .ryt.ryt>b{font-size:20px}html .ryts.sm .ryt .ryt-i{width:34px;hei
   html .ry-rc #recent{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:10px 12px 12px;max-height:none;overflow:visible}
   html .ry-rc #recent .rrow{border:1px solid var(--line);border-radius:14px;background:linear-gradient(150deg,var(--row),var(--row2));padding:11px 13px}
 }
+/* notices under the top bar: navy strip with an orange icon, same in light and dark */
+html .banner{gap:8px}
+html .banner .bn{position:relative;overflow:hidden;flex-wrap:nowrap;gap:12px;padding:9px 14px;border-radius:16px;color:#EAF0FF;font-weight:600;border:1px solid rgba(120,155,255,.38);background:radial-gradient(90% 220% at 100% 0,#2A53BE,#13256F 48%,#0D1848);box-shadow:0 8px 20px rgba(10,24,80,.26)}
+html .banner .bn::before{content:"";flex:none;width:36px;height:36px;border-radius:50%;box-shadow:0 5px 14px rgba(240,130,20,.4);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232A1200' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 16v-5a6 6 0 1 1 12 0v5l1.5 2h-15zM10 21h4'/%3E%3C/svg%3E") center/20px no-repeat,linear-gradient(150deg,#FFA43A,#DE6F0A)}
+html .banner .bn.sv::before{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232A1200' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l7.5 3v5.5c0 4.6-3.1 7.9-7.5 9.5-4.4-1.6-7.5-4.9-7.5-9.5V6zM12 8.5v4M12 16v.1'/%3E%3C/svg%3E") center/20px no-repeat,linear-gradient(150deg,#FFA43A,#DE6F0A)}
+html .banner .bn>span{min-width:0;line-height:1.6}html .banner .bn b{color:#FFB65C;font-weight:800;font-size:1.12em}
+html .banner .bn .btn{flex:none;padding:.32em 1.1em;color:#2A1200;background:linear-gradient(150deg,#FFA43A,#E67A12);border-color:transparent;border-radius:11px;font-weight:700}
+html .banner .bn .btn:hover{background:linear-gradient(150deg,#FFB65C,#F28C1F)}
+html .banner.bad .bn{border-color:rgba(255,150,165,.45);background:radial-gradient(90% 220% at 100% 0,#C9344A,#8E1B2F 50%,#651020);box-shadow:0 8px 20px rgba(140,20,45,.28)}
+html .banner.bad .bn b{color:#FFD9A6}
+@media (max-width:640px){html .banner .bn{padding:10px 12px;gap:10px}html .banner .bn.sv{flex-wrap:wrap}html .banner .bn.sv>span{flex:1 1 60%}}
+@media print{html .banner{display:none}}
+html .banner.bad .bn{color:#fff}
 </style>
 
 <div id="app" dir="rtl" lang="ar">
@@ -3872,7 +3885,7 @@ function renderBanner(){
     }
   }
   b.innerHTML=items.map(function(i){
-    return '<div class="bn"><span>'+esc(i.t)+'</span>'+(i.go?'<button class="btn sm" type="button" data-act="tab" data-tab="backup">حفظ نسخة الآن</button>':'')+'</div>';
+    return '<div class="bn'+(i.go?' sv':'')+'"><span>'+esc(i.t).replace(/\d+(?= (?:اشتراك|طالب|طلاب))/g,'<b>$&</b>')+'</span>'+(i.go?'<button class="btn sm" type="button" data-act="tab" data-tab="backup">حفظ نسخة الآن</button>':'')+'</div>';
   }).join('');
   b.className='banner'+(bad?' bad':'');
 }
