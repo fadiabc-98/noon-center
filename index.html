@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="noon-build" content="33-b3c7c5a4"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="noon-build" content="34-3f607ea1"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#0A1540"><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="مركز نون">
 <style>html,body{margin:0}[hidden]{display:none!important}</style>
@@ -3467,6 +3467,30 @@ html .att-sum>.pill.ok::before{background:url("data:image/svg+xml,%3Csvg xmlns='
 html #alerts .arow[data-sid]::before{display:none!important}
 html #alerts .ry-av{width:50px;height:50px;border-radius:16px;font-size:21px}
 @media (min-width:1360px){html #alerts .arow{flex-wrap:nowrap}html #alerts .a-main{flex:1 1 0;min-width:0}html #alerts .a-mid{width:182px;min-width:0;flex:none}html #alerts .a-bal{min-width:78px;flex:none}html #alerts .a-act{flex:none}}
+/* VIP: royal violet with a crown */
+html label.vip-chk,html[data-theme="dark"] label.vip-chk{position:relative;gap:12px;padding:12px 15px;border-radius:16px;border:1px solid rgba(214,188,255,.55);background:radial-gradient(90% 240% at 100% 0,#8D4DF2,#5A22BE 52%,#3A1488);color:#fff;font-weight:700;line-height:1.6;box-shadow:0 8px 20px rgba(90,40,190,.32);transition:transform .22s ease,box-shadow .22s ease}
+html label.vip-chk:hover{transform:translateY(-2px);box-shadow:0 12px 26px rgba(90,40,190,.42)}
+html label.vip-chk>span{flex:1;min-width:0}
+html label.vip-chk::after{content:"";flex:none;width:38px;height:38px;border-radius:13px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='%232A1200'%3E%3Cpath d='M4 9.500l6.300 5L16 5.500l5.700 9 6.300-5L25.500 22h-19z'/%3E%3Crect x='6.500' y='23.800' width='19' height='3.400' rx='1.700'/%3E%3C/svg%3E") center/24px no-repeat,linear-gradient(150deg,#FFC56E,#F28C1F);box-shadow:0 5px 14px rgba(240,130,20,.4)}
+html .btn.vip{background:linear-gradient(150deg,#9A5CF8,#5A22BE);color:#fff;border-color:transparent;box-shadow:0 6px 14px rgba(90,40,190,.3)}
+html .btn.vip:hover{background:linear-gradient(150deg,#A873FF,#6A2ED2);color:#fff}
+html .pill.vip{background:linear-gradient(150deg,#9A5CF8,#5A22BE);color:#fff;border:0}
+/* check boxes */
+html input[type="checkbox"]{-webkit-appearance:none;appearance:none;flex:none;width:23px;height:23px;margin:0;padding:0;min-height:0;border:2px solid #7F95DE;border-radius:8px;background:var(--surface);cursor:pointer;vertical-align:middle;transition:background-color .16s ease,border-color .16s ease}
+html input[type="checkbox"]:hover{border-color:#F28C1F}
+html input[type="checkbox"]:checked{border-color:transparent;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.600' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5.500 12.500l4.300 4.300L18.500 8'/%3E%3C/svg%3E") center/18px no-repeat,linear-gradient(150deg,#3F7BFF,#123FC0)}
+html input[type="checkbox"]:disabled{opacity:.5;cursor:default}
+html input[type="checkbox"]:focus-visible{outline:3px solid #F28C1F;outline-offset:2px}
+html .vip-chk input[type="checkbox"]{border-color:rgba(255,255,255,.75);background-color:rgba(255,255,255,.14)}
+html .vip-chk input[type="checkbox"]:checked{border-color:transparent;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232A1200' stroke-width='3.600' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5.500 12.500l4.300 4.300L18.500 8'/%3E%3C/svg%3E") center/18px no-repeat,linear-gradient(150deg,#FFC56E,#F28C1F)}
+html input[type="radio"]{accent-color:#2C66E8}
+/* last touches of the old green and gold */
+html .yb span{background:linear-gradient(90deg,#3F7BFF,#1743B4)}html .yb-k{background:#2C66E8}html .yb-k.out{background:#F28C1F}
+html .gs-item:hover,html .gs-item:focus-visible{background:var(--row-hover)}
+html #d-head h2 .th-av{border-color:#F28C1F;box-shadow:0 6px 14px rgba(240,130,20,.3)}
+::selection{background:rgba(76,146,255,.4)}
+html .yb.out span{background:linear-gradient(90deg,#FFB65C,#F28C1F)}
+html label>input[type="checkbox"]{margin-inline-end:7px}html label.vip-chk>input[type="checkbox"]{margin:0}
 </style>
 
 <div id="app" dir="rtl" lang="ar">
